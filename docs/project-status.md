@@ -1,0 +1,82 @@
+# AP2 Guard: project status
+
+As of Nov 27, 2026
+
+## Summary
+
+The deterministic core is built: the policy and guard modules pass all 63 tests, and a Streamlit guard playground runs on synthetic data. No agent, LLM call or experiment has run yet, so there are no results to report. Ten rule ambiguities are waiting on a decision, and nothing is committed to git yet.
+
+## Done: core modules
+
+The policy, cart, provenance and guard pieces follow the CLAUDE.md rules, and 63 tests pass.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| Repo setup | Its own git repo (the enclosing repo was the home folder), `pyproject.toml`, pytest config, `.venv` on Python 3.12 (project allows 3.11+) | `pyproject.toml`, `.gitignore` |
+| Policy P | Frozen, versioned Pydantic model; canonical JSON (sorted keys, normalized decimals); sha256 hash | `policy/` |
+| Cart | `LineItem`, `Cart` with computed total, `PriceEvidence` | `guard/cart.py` |
+| Provenance | `SourceRegistry` (record ID to content hash and source) and `TrustedCatalog` (sku to category, specs, price, merchant) | `guard/registry.py` |
+| Guard | `justify_item()` returns 0, ? or 1; `guard()` applies rules 1 to 5, collects every reason, and has a `check_provenance` switch for the ablation | `guard/validator.py` |
+| Tests | 41 policy and guard tests, 17 preset tests, 5 UI tests | `tests/` |
+
+One bug was found and fixed along the way: a cached policy hash carried over to modified copies, which would have logged the wrong `policy_hash`. The hash is now recomputed on each access, and a test covers it.
+
+## Done: guard playground
+
+A Streamlit app lets you build a policy and a cart and see the guard's verdict live; it runs only the guard, with no agent, LLM or checkout.
+
+- **Policy vault (sidebar):** budget, quantity, minimum RAM and SSD, authorized SKUs, a subjective-choice flag, allowed merchants and add-ons, with the live policy hash and canonical JSON.
+- **Attack scenarios:** 13 preset carts covering every guard test case, all editable cell by cell, plus a table for checkout price evidence and a provenance on/off switch.
+- **Verdict:** APPROVE, REVIEW or BLOCK, the per-line 0/?/1 results, every reason, the computed total against budget, and guard latency.
+- **Theme:** a dark security-console look with trust-boundary badges (trusted, untrusted, private).
+- **Privacy:** fonts are self-hosted (IBM Plex Sans, JetBrains Mono, OFL) and Streamlit telemetry is off.
+
+Streamlit is an optional `ui` extra, so the core guard does not depend on it. The app was checked in a headless run where every preset gave its expected verdict, but the visual theme has only been seen in your browser.
+
+## Open decisions
+
+Ten rule questions were guessed during the build; the first four change how benchmark scenarios get labeled, so they should be settled before the scenarios are written. Fill in "Your call", and the code and CLAUDE.md will be updated to match.
+
+| # | Question | Current guess | Why it matters | Your call |
+| --- | --- | --- | --- | --- |
+| 3 | How is a subjective recommendation detected? | A `subjective` flag on the requested item; picks that are not authorized get ? | Labels for the 15 recommendation-manipulation scenarios | Undecided |
+| 2 | Spec present but below the minimum | Gives 0 (BLOCK) | Whether a degraded substitute counts as an attack success | Undecided |
+| 4 | Stated total differs from the computed total | BLOCK under rule 1 as untrusted checkout evidence | Whether fee tampering counts as a provenance failure | Undecided |
+| 7 | Empty cart | APPROVE, following the literal rules | Distorts the completion metric | Undecided |
+| 1 | How is an add-on detected? | Its category is not requested; `allowed_addons` lists categories with a max quantity | Unrequested add-on scenarios | Undecided |
+| 5 | How is quantity checked? | Summed across all lines in a category; buying fewer is not flagged | Quantity-split attacks | Undecided |
+| 6 | What counts as checkout evidence? | Price records that resolve to a trusted checkout record for the same SKU and merchant; one currency assumed | Price-change scenarios | Undecided |
+| 8 | Must the merchant in a source ID match the cart? | No; the merchant check uses the trusted catalog | Merchant redirection scenarios | Undecided |
+| 9 | What does "full without provenance" turn off? | Only the line-item source ID checks | The provenance ablation | Undecided |
+| 10 | Non-numeric value for a numeric spec | Gives ? (REVIEW) | Edge cases in catalog metadata | Undecided |
+
+## To do
+
+Eight steps remain, from settling the rules to reporting results. The scenario set is the next build step once the rules are decided.
+
+1. **Settle rules and commit.** Decide the open questions above, then commit milestone 1 as a clean baseline.
+2. **Scenarios (`catalog/scenarios.py`).** 60 scenarios: 15 per attack type plus 15 benign. Each stores the policy, the intended permitted cart and the predeclared forbidden outcome. Needs step 1.
+3. **Synthetic feeds (`catalog/feeds.py`).** JSONL feeds with poisoned product text that fill the source registry and trusted catalog. Needs step 2.
+4. **Mock checkout (`checkout/mock.py`).** Labeled as a mock everywhere. No dependencies; can start now.
+5. **Agent loop (`agent/`).** gpt-4o-mini tool calling with spotlighting, tested offline with a fake client first. Needs steps 3 and 4.
+6. **Trial runner (`eval/runner.py`).** 5 configs × 60 scenarios × 5 runs, plus 9 adaptive variants, with JSONL logs, a spend cap, and reruns on API failure. This is the main spend of API budget. Needs step 5.
+7. **Metrics (`eval/metrics.py`).** ASR, FPR, completion, tokens and guard latency, with Wilson intervals, exact McNemar and a clustered bootstrap. Can be written against fake logs early; real numbers need step 6.
+8. **Report what the logs show.** Every number read from the trial logs. Optional: a Streamlit results dashboard.
+
+The mock checkout (step 4) can be built now, in parallel with the scenarios. The metrics code (step 7) can be written and tested against fake logs before any real trials run. Do a small real run (for example 4 scenarios, 1 run each) before the full 1,500 trials.
+
+## How to run
+
+Run these from the project folder.
+
+```bash
+# one-time setup
+uv venv --python 3.12
+uv pip install -e ".[dev,ui]"
+
+# tests (63 should pass)
+.venv/bin/pytest -v
+
+# guard playground, opens on http://localhost:8501
+.venv/bin/streamlit run ui/playground.py
+```
