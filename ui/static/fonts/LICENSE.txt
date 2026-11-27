@@ -1,0 +1,4 @@
+IBM Plex Sans (c) IBM Corp. and JetBrains Mono (c) JetBrains s.r.o.
+Both licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
+Latin subsets obtained from Fontsource (fontsource.org). Self-hosted so the
+playground makes no third-party requests (no Google Fonts / CDN calls at runtime).

@@ -1,0 +1,87 @@
+# AP2 Guard playground theme: a dark "security operations console" look.
+# Teal = trusted / guarded, green = APPROVE, amber = REVIEW, red = BLOCK.
+# Privacy: fonts are self-hosted and usage telemetry is off, so the app makes
+# no third-party network requests.
+
+[server]
+enableStaticServing = true   # serves ui/static/ at app/static/ (self-hosted fonts)
+
+[browser]
+gatherUsageStats = false
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/ibm-plex-sans-400.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/ibm-plex-sans-500.woff2"
+weight = 500
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/ibm-plex-sans-600.woff2"
+weight = 600
+
+[[theme.fontFaces]]
+family = "JetBrains Mono"
+url = "app/static/fonts/jetbrains-mono-400.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "JetBrains Mono"
+url = "app/static/fonts/jetbrains-mono-500.woff2"
+weight = 500
+
+[theme]
+base = "dark"
+primaryColor = "#0D9488"              # Guard teal; white button text stays legible
+backgroundColor = "#0B1120"           # Deep ink navy
+secondaryBackgroundColor = "#131C2E"  # Raised panels and widgets
+textColor = "#E2E8F0"
+linkColor = "#2DD4BF"
+borderColor = "#24324A"
+codeBackgroundColor = "#0E1628"
+codeTextColor = "#5EEAD4"             # Hashes and record IDs read like a terminal
+showWidgetBorder = true
+showSidebarBorder = true
+baseRadius = "6px"
+buttonRadius = "6px"
+
+font = "IBM Plex Sans"
+headingFont = "IBM Plex Sans"
+codeFont = "JetBrains Mono"
+baseFontSize = 15
+codeFontSize = "13px"
+headingFontSizes = ["30px", "22px", "18px", "16px", "14px", "12px"]
+headingFontWeights = [600, 600, 600, 500, 500, 500]
+metricValueFontSize = "1.75rem"
+metricValueFontWeight = 600
+linkUnderline = false
+
+# Semantic colors map directly to guard outcomes.
+greenColor = "#34D399"   # APPROVE
+yellowColor = "#FBBF24"  # REVIEW
+orangeColor = "#FB923C"
+redColor = "#F87171"     # BLOCK
+blueColor = "#38BDF8"
+violetColor = "#A78BFA"
+grayColor = "#94A3B8"
+
+chartCategoricalColors = ["#2DD4BF", "#F87171", "#FBBF24", "#38BDF8", "#A78BFA", "#34D399", "#94A3B8", "#FB923C"]
+
+dataframeBorderColor = "#24324A"
+dataframeHeaderBackgroundColor = "#131C2E"
+dataframeHeaderTextColor = "#CBD5E1"
+
+# Sidebar = the policy vault: darker than the workspace, with a full contrast set.
+[theme.sidebar]
+backgroundColor = "#070C17"
+secondaryBackgroundColor = "#111A2B"
+textColor = "#E2E8F0"
+linkColor = "#2DD4BF"
+borderColor = "#1E2A40"
+primaryColor = "#0D9488"
+codeBackgroundColor = "#0E1628"
+codeTextColor = "#5EEAD4"
