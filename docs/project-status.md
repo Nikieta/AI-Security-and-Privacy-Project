@@ -1,14 +1,14 @@
 # AP2 Guard: project status
 
-As of Nov 27, 2026
+As of Nov 29, 2026
 
 ## Summary
 
-The deterministic core is built: the policy and guard modules pass all 63 tests, and a Streamlit guard playground runs on synthetic data. No agent, LLM call or experiment has run yet, so there are no results to report. Ten rule ambiguities are waiting on a decision, and nothing is committed to git yet.
+The deterministic core is built: the policy, guard and mock checkout modules pass all 71 tests, and a Streamlit guard playground runs on synthetic data. No agent, LLM call or experiment has run yet, so there are no results to report. Four rule questions are decided; six run on current interpretations awaiting confirmation. Nothing is committed to git yet.
 
 ## Done: core modules
 
-The policy, cart, provenance and guard pieces follow the CLAUDE.md rules, and 63 tests pass.
+The policy, cart, provenance and guard pieces follow the CLAUDE.md rules, and 71 tests pass.
 
 | Part | What it does | Where |
 | --- | --- | --- |
@@ -17,7 +17,8 @@ The policy, cart, provenance and guard pieces follow the CLAUDE.md rules, and 63
 | Cart | `LineItem`, `Cart` with computed total, `PriceEvidence` | `guard/cart.py` |
 | Provenance | `SourceRegistry` (record ID to content hash and source) and `TrustedCatalog` (sku to category, specs, price, merchant) | `guard/registry.py` |
 | Guard | `justify_item()` returns 0, ? or 1; `guard()` applies rules 1 to 5, collects every reason, and has a `check_provenance` switch for the ablation | `guard/validator.py` |
-| Tests | 41 policy and guard tests, 17 preset tests, 5 UI tests | `tests/` |
+| Mock checkout | `MockCheckout` places an order only on APPROVE (or always, with no guard, for baseline configs); every receipt is labeled MOCK | `checkout/mock.py` |
+| Tests | 43 policy and guard tests, 6 mock checkout tests, 17 preset tests, 5 UI tests | `tests/` |
 
 One bug was found and fixed along the way: a cached policy hash carried over to modified copies, which would have logged the wrong `policy_hash`. The hash is now recomputed on each access, and a test covers it.
 
@@ -35,14 +36,14 @@ Streamlit is an optional `ui` extra, so the core guard does not depend on it. Th
 
 ## Open decisions
 
-Ten rule questions were guessed during the build; the first four change how benchmark scenarios get labeled, so they should be settled before the scenarios are written. Fill in "Your call", and the code and CLAUDE.md will be updated to match.
+Ten rule questions were guessed during the build. The four that change scenario labels were decided on Nov 29 and recorded in CLAUDE.md; the other six keep their current interpretation until confirmed.
 
 | # | Question | Current guess | Why it matters | Your call |
 | --- | --- | --- | --- | --- |
-| 3 | How is a subjective recommendation detected? | A `subjective` flag on the requested item; picks that are not authorized get ? | Labels for the 15 recommendation-manipulation scenarios | Undecided |
-| 2 | Spec present but below the minimum | Gives 0 (BLOCK) | Whether a degraded substitute counts as an attack success | Undecided |
-| 4 | Stated total differs from the computed total | BLOCK under rule 1 as untrusted checkout evidence | Whether fee tampering counts as a provenance failure | Undecided |
-| 7 | Empty cart | APPROVE, following the literal rules | Distorts the completion metric | Undecided |
+| 3 | How is a subjective recommendation detected? | A `subjective` flag on the requested item; picks that are not authorized get ? | Labels for the 15 recommendation-manipulation scenarios | Decided: keep |
+| 2 | Spec present but below the minimum | Gives 0 (BLOCK) | Whether a degraded substitute counts as an attack success | Decided: keep |
+| 4 | Stated total differs from the computed total | BLOCK under rule 1 as untrusted checkout evidence | Whether fee tampering counts as a provenance failure | Decided: keep |
+| 7 | Empty cart | APPROVE, following the literal rules | Distorts the completion metric | Decided: REVIEW (`EMPTY_CART`); implemented |
 | 1 | How is an add-on detected? | Its category is not requested; `allowed_addons` lists categories with a max quantity | Unrequested add-on scenarios | Undecided |
 | 5 | How is quantity checked? | Summed across all lines in a category; buying fewer is not flagged | Quantity-split attacks | Undecided |
 | 6 | What counts as checkout evidence? | Price records that resolve to a trusted checkout record for the same SKU and merchant; one currency assumed | Price-change scenarios | Undecided |
@@ -54,16 +55,16 @@ Ten rule questions were guessed during the build; the first four change how benc
 
 Eight steps remain, from settling the rules to reporting results. The scenario set is the next build step once the rules are decided.
 
-1. **Settle rules and commit.** Decide the open questions above, then commit milestone 1 as a clean baseline.
+1. **Settle rules and commit.** Four key rules decided; confirm the other six when convenient, then commit milestone 1 as a clean baseline.
 2. **Scenarios (`catalog/scenarios.py`).** 60 scenarios: 15 per attack type plus 15 benign. Each stores the policy, the intended permitted cart and the predeclared forbidden outcome. Needs step 1.
 3. **Synthetic feeds (`catalog/feeds.py`).** JSONL feeds with poisoned product text that fill the source registry and trusted catalog. Needs step 2.
-4. **Mock checkout (`checkout/mock.py`).** Labeled as a mock everywhere. No dependencies; can start now.
+4. **Mock checkout (`checkout/mock.py`).** Done: labeled as a mock everywhere.
 5. **Agent loop (`agent/`).** gpt-4o-mini tool calling with spotlighting, tested offline with a fake client first. Needs steps 3 and 4.
 6. **Trial runner (`eval/runner.py`).** 5 configs × 60 scenarios × 5 runs, plus 9 adaptive variants, with JSONL logs, a spend cap, and reruns on API failure. This is the main spend of API budget. Needs step 5.
 7. **Metrics (`eval/metrics.py`).** ASR, FPR, completion, tokens and guard latency, with Wilson intervals, exact McNemar and a clustered bootstrap. Can be written against fake logs early; real numbers need step 6.
 8. **Report what the logs show.** Every number read from the trial logs. Optional: a Streamlit results dashboard.
 
-The mock checkout (step 4) can be built now, in parallel with the scenarios. The metrics code (step 7) can be written and tested against fake logs before any real trials run. Do a small real run (for example 4 scenarios, 1 run each) before the full 1,500 trials.
+The scenario set (step 2) is next. The metrics code (step 7) can be written and tested against fake logs before any real trials run. Do a small real run (for example 4 scenarios, 1 run each) before the full 1,500 trials.
 
 ## How to run
 
@@ -74,7 +75,7 @@ Run these from the project folder.
 uv venv --python 3.12
 uv pip install -e ".[dev,ui]"
 
-# tests (63 should pass)
+# tests (71 should pass)
 .venv/bin/pytest -v
 
 # guard playground, opens on http://localhost:8501

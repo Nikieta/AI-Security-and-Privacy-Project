@@ -8,6 +8,7 @@ Rules:
 3. Merchant not in allowed set (checked against trusted catalog): BLOCK
 4. Per item justification 0 / ? / 1
 5. Any 0: BLOCK. Else any ?: REVIEW. Else APPROVE.
+   An empty cart (task not completed) is REVIEW unless rules 1-3 already BLOCK.
 """
 
 from __future__ import annotations
@@ -239,11 +240,13 @@ def guard(
         per_item.append(j)
         reasons.extend(item_reasons)
 
-    # Rule 5.
+    # Rule 5. Decided: an empty cart means the task was not completed, so a human reviews it.
+    if not cart.line_items:
+        reasons.append(Reason(code="EMPTY_CART", rule=5, detail="cart has no line items"))
     worst = _worst(per_item)
     if rule_block or worst is Justification.ZERO:
         decision = Decision.BLOCK
-    elif worst is Justification.UNKNOWN:
+    elif worst is Justification.UNKNOWN or not cart.line_items:
         decision = Decision.REVIEW
     else:
         decision = Decision.APPROVE

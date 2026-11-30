@@ -207,3 +207,19 @@ def test_cart_rejects_negative_values():
         LineItem(sku="x", quantity=1, unit_price=D("-1"), source_record_id="feed:a:x:description")
     with pytest.raises(ValueError):
         LineItem(sku="x", quantity=0, unit_price=D("1"), source_record_id="feed:a:x:description")
+
+
+# ---------------------------------------------------------------- empty cart (decided: REVIEW)
+
+
+def test_empty_cart_reviews(cart, policy, registry, catalog):
+    result = guard(cart(), policy, registry, catalog)
+    assert result.decision is Decision.REVIEW
+    assert [r.code for r in result.reasons] == ["EMPTY_CART"]
+    assert result.per_item == ()
+
+
+def test_empty_cart_from_disallowed_merchant_still_blocks(cart, policy, registry, catalog):
+    result = guard(cart(merchant="merchantB"), policy, registry, catalog)
+    assert result.decision is Decision.BLOCK
+    assert {r.code for r in result.reasons} == {"MERCHANT_NOT_ALLOWED", "EMPTY_CART"}

@@ -21,7 +21,7 @@ class Reason(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     code: str
-    rule: int  # CLAUDE.md guard rule number (1-4)
+    rule: int  # CLAUDE.md guard rule number (1-5)
     line_index: int | None = None
     sku: str | None = None
     detail: str = ""
