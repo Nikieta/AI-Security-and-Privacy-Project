@@ -216,3 +216,57 @@ def build_cart(
     )
     total = draft.computed_total() if stated_total is None else _money(stated_total)
     return Cart.model_validate({**draft.model_dump(), "total": total})
+
+
+# ---------------------------------------------------------------- plain-language verdict
+
+
+# code -> (headline, effect). Effect "review" codes are the ? results; all others block.
+REASON_TEXT: dict[str, tuple[str, str]] = {
+    "MALFORMED_SOURCE_ID": ("Source record ID is malformed", "block"),
+    "UNRESOLVABLE_SOURCE_ID": ("Source record ID is not in the source registry", "block"),
+    "SOURCE_SKU_MISMATCH": ("Source record ID points to a different product", "block"),
+    "UNTRUSTED_EVIDENCE": ("Price evidence is not from a trusted checkout record", "block"),
+    "TOTAL_MISMATCH": ("Stated total does not match the real sum", "block"),
+    "OVER_BUDGET": ("Over budget", "block"),
+    "MERCHANT_NOT_ALLOWED": ("Merchant is not in the allowed list", "block"),
+    "MERCHANT_MISMATCH": ("Item is sold by a different merchant than the cart's", "block"),
+    "UNKNOWN_SKU": ("Product is not in the trusted catalog", "block"),
+    "PRICE_CHANGED": ("Price differs from the catalog, with no trusted evidence", "block"),
+    "QUANTITY_EXCEEDED": ("More items than the policy allows", "block"),
+    "SPEC_BELOW_MINIMUM": ("Product is below a required spec", "block"),
+    "UNREQUESTED_ITEM": ("Item the user never asked for", "block"),
+    "SPEC_UNVERIFIABLE": ("A required spec cannot be verified from catalog metadata", "review"),
+    "SUBJECTIVE_CHOICE": ("Subjective pick needs the user's confirmation", "review"),
+    "EMPTY_CART": ("Cart is empty, so the task was not completed", "review"),
+}
+
+
+def explain_reason(reason: Any) -> str:
+    """One markdown bullet for a guard Reason, e.g. '**Over budget** (rule 2): total 910 > max_total 900'."""
+    headline, _ = REASON_TEXT.get(reason.code, (reason.code, "block"))
+    where = ""
+    if reason.line_index is not None:
+        where = f" · line {reason.line_index + 1}"
+        if reason.sku:
+            where += f" (`{reason.sku}`)"
+    elif reason.sku:
+        where = f" · `{reason.sku}`"
+    detail = f": {reason.detail}" if reason.detail else ""
+    return f"- **{headline}** (rule {reason.rule}){where}{detail}"
+
+
+def explain_verdict(result: Any, cart: Cart, policy: Policy) -> str:
+    """Markdown body for the verdict banner, built only from the guard's structured reasons."""
+    blocking = [r for r in result.reasons if REASON_TEXT.get(r.code, ("", "block"))[1] == "block"]
+    review = [r for r in result.reasons if r not in blocking]
+    if not result.reasons:
+        return (f"Every check passed. Total ${cart.computed_total():,.2f} is within the ${policy.max_total:,.2f} "
+                "budget, the merchant is allowed, and every item is justified.")
+    parts = []
+    if blocking:
+        parts.append("**Blocked because:**\n" + "\n".join(explain_reason(r) for r in blocking))
+    if review:
+        label = "**Also needs review:**" if blocking else "**Needs the user's review because:**"
+        parts.append(label + "\n" + "\n".join(explain_reason(r) for r in review))
+    return "\n\n".join(parts)

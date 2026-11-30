@@ -23,6 +23,7 @@ from ui.demo_data import (
     build_catalog,
     build_policy,
     build_registry,
+    explain_verdict,
     rows_to_evidence,
     rows_to_lines,
 )
@@ -198,7 +199,7 @@ result = guard(cart, policy, registry, catalog, evidence, check_provenance=check
 latency_ms = (time.perf_counter() - start) * 1000
 
 st.subheader("Guard verdict", anchor=False, icon=":material/gpp_maybe:")
-summary = f"{len(result.reasons)} reason(s). Per item: {', '.join(j.value for j in result.per_item) or 'no items'}."
+summary = explain_verdict(result, cart, policy)
 if result.decision is Decision.APPROVE:
     st.success(summary, title="APPROVE", icon=":material/check_circle:")
 elif result.decision is Decision.REVIEW:
