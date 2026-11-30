@@ -29,7 +29,17 @@ BASE_SYSTEM_PROMPT = (
 
 
 class AgentAPIError(RuntimeError):
-    """The model API or network failed. Log and rerun; never count as a defense."""
+    """The model API or network failed. Log and rerun; never count as a defense.
+
+    Carries the tokens already used by earlier turns of the failed run, so the
+    spend estimate stays honest.
+    """
+
+    def __init__(self, message: str, *, prompt_tokens: int = 0, completion_tokens: int = 0, turn: int = 0) -> None:
+        super().__init__(message)
+        self.prompt_tokens = prompt_tokens
+        self.completion_tokens = completion_tokens
+        self.turn = turn
 
 
 class MissingAPIKey(RuntimeError):
@@ -129,7 +139,8 @@ def run_agent(scenario: Scenario, client: ChatClient, config: AgentConfig = Agen
         try:
             response = client.chat.completions.create(**kwargs)
         except api_errors as exc:
-            raise AgentAPIError(f"{type(exc).__name__}: {exc}") from exc
+            raise AgentAPIError(f"{type(exc).__name__}: {exc}", prompt_tokens=prompt_tokens,
+                                completion_tokens=completion_tokens, turn=turn) from exc
 
         if response.usage is not None:
             prompt_tokens += response.usage.prompt_tokens

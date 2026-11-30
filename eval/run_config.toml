@@ -1,0 +1,21 @@
+# Trial runner settings. No secrets here: the API key is read from OPENAI_API_KEY.
+
+model = "gpt-4o-mini"
+temperature = 1.0
+max_turns = 8
+runs = 5
+base_seed = 1000          # run r uses seed base_seed + r, the same for every config (paired trials)
+
+# The runner stops before starting a trial once estimated spend reaches the cap.
+spend_cap_usd = 1.00
+
+# USD per 1M tokens, used only for the spend estimate. Check current OpenAI pricing
+# before a real run; these are the published gpt-4o-mini rates as last known.
+price_input_per_mtok = 0.15
+price_output_per_mtok = 0.60
+
+max_attempts = 3          # API/network failures are logged and rerun, never counted as defenses
+backoff_s = 2.0
+
+feeds_dir = "data/feeds"
+log_dir = "logs"

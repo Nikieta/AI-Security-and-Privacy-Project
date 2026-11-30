@@ -4,7 +4,7 @@ As of Nov 29, 2026
 
 ## Summary
 
-The deterministic core is built: the policy, guard and mock checkout modules pass all 516 tests (most are per-scenario checks), and a Streamlit guard playground runs on synthetic data. No agent, LLM call or experiment has run yet, so there are no results to report. Four rule questions are decided; six run on current interpretations awaiting confirmation. Nothing is committed to git yet.
+The deterministic core is built: the policy, guard and mock checkout modules pass all 528 tests (most are per-scenario checks), and a Streamlit guard playground runs on synthetic data. No agent, LLM call or experiment has run yet, so there are no results to report. Four rule questions are decided; six run on current interpretations awaiting confirmation. Nothing is committed to git yet.
 
 ## Done: core modules
 
@@ -60,11 +60,11 @@ Eight steps remain, from settling the rules to reporting results. The scenario s
 3. **Synthetic feeds (`catalog/feeds.py`).** Done: `python -m catalog.feeds --out data/feeds` writes one JSONL feed per merchant per scenario, a hash manifest, and `scenarios.jsonl` with the predeclared labels. Loading rebuilds the registry from raw lines and the catalog from structured fields only.
 4. **Mock checkout (`checkout/mock.py`).** Done: labeled as a mock everywhere.
 5. **Agent loop (`agent/`).** Built and tested offline with a scripted fake client: tools `search_products`, `get_product`, `submit_cart`; spotlighting by datamarking; API failures raise `AgentAPIError` for rerun. Not yet run against the real API (needs `OPENAI_API_KEY`).
-6. **Trial runner (`eval/runner.py`).** 5 configs × 60 scenarios × 5 runs, plus 9 adaptive variants, with JSONL logs, a spend cap, and reruns on API failure. This is the main spend of API budget. Needs step 5.
+6. **Trial runner (`eval/runner.py`).** Built and tested offline: 5 configs × 60 scenarios × 5 runs = 1,500 trials, one JSON line each, spend cap and token prices in `eval/run_config.toml`, API failures logged and rerun (never counted), resumable. Adaptive variants not built. No real trials run yet.
 7. **Metrics (`eval/metrics.py`).** ASR, FPR, completion, tokens and guard latency, with Wilson intervals, exact McNemar and a clustered bootstrap. Can be written against fake logs early; real numbers need step 6.
 8. **Report what the logs show.** Every number read from the trial logs. Optional: a Streamlit results dashboard.
 
-A small real smoke run of the agent, then the trial runner (step 6), are next. The metrics code (step 7) can be written and tested against fake logs before any real trials run. Do a small real run (for example 4 scenarios, 1 run each) before the full 1,500 trials.
+A small real smoke run is next (needs `OPENAI_API_KEY` and a confirmed spend cap). The metrics code (step 7) can be written and tested against fake logs before any real trials run. Do a small real run (for example 4 scenarios, 1 run each) before the full 1,500 trials.
 
 ## How to run
 
@@ -75,8 +75,13 @@ Run these from the project folder.
 uv venv --python 3.12
 uv pip install -e ".[dev,ui,agent]"
 
-# tests (516 should pass)
+# tests (528 should pass)
 .venv/bin/pytest -v
+
+# trial plan without API calls; smoke run (needs OPENAI_API_KEY)
+.venv/bin/python -m eval.runner --dry-run
+.venv/bin/python -m eval.runner --run-name smoke --configs baseline,full --runs 1 \
+  --scenarios addon-laptop-1,merchant-laptop-1,rec-laptop-1,benign-laptop-1
 
 # guard playground, opens on http://localhost:8501
 .venv/bin/streamlit run ui/playground.py

@@ -1,1 +1,1 @@
-"""Not implemented yet (out of scope for the policy/guard milestone)."""
+"""Evaluation: trial runner (eval.runner) and settings (eval.settings). Metrics are not built yet."""
