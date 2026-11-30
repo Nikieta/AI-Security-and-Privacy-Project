@@ -62,8 +62,13 @@ def run(settings, client, scenario_id, configs, runs=1, **kw):
 
 def test_settings_file_and_cost():
     s = load_settings()
-    assert s.model == "gpt-4o-mini" and s.spend_cap_usd > 0
+    assert s.model == "gemini-2.5-flash" and s.api_key_env == "GEMINI_API_KEY" and s.spend_cap_usd > 0
+    assert s.base_url.startswith("https://generativelanguage.googleapis.com/")
     assert s.cost_usd(1_000_000, 1_000_000) == pytest.approx(s.price_input_per_mtok + s.price_output_per_mtok)
+    assert s.reasoning_tokens_in_completion is False  # Gemini: thinking billed but reported outside completion
+    assert s.cost_usd(0, 0, 1_000_000) == pytest.approx(s.price_output_per_mtok)
+    inside = s.model_copy(update={"reasoning_tokens_in_completion": True})
+    assert inside.cost_usd(0, 0, 1_000_000) == 0
 
 
 def test_plan_order_balanced_and_paired_seeds(settings):
@@ -156,6 +161,45 @@ def test_matches_intended_ignores_line_order():
 
 
 def test_dry_run_needs_no_key(monkeypatch, capsys):
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     main(["--dry-run"])
     assert "plan: 1500 trials" in capsys.readouterr().out
+
+
+def test_throttled_client_spaces_requests():
+    from eval.runner import ThrottledClient
+
+    t = {"now": 0.0}
+    slept = []
+
+    def sleep(d):
+        slept.append(d)
+        t["now"] += d
+
+    inner = NS(chat=NS(completions=NS(create=lambda **kw: "ok")))
+    c = ThrottledClient(inner, 7.0, clock=lambda: t["now"], sleep=sleep)
+    assert c.chat.completions.create() == "ok"
+    t["now"] += 2.0
+    c.chat.completions.create()
+    assert slept == [5.0]
+
+
+def test_rate_limit_uses_longer_backoff(settings):
+    class RateLimited(openai.OpenAIError):
+        status_code = 429
+
+    class Agent(ScriptedAgent):
+        def _create(self, **kw):
+            if self.fail_first > 0:
+                self.fail_first -= 1
+                raise RateLimited("slow down")
+            return super()._create(**kw)
+
+    s = get_scenario("benign-laptop-1")
+    slept = []
+    r = TrialRunner(settings.model_copy(update={"min_request_interval_s": 0.0}), Agent(items(s, "lap-pro14"), fail_first=1),
+                    scenarios=[s], configs=[CONFIGS["baseline"]], runs=1, sleep=slept.append)
+    r.run()
+    assert slept == [settings.rate_limit_backoff_s]
+    err = json.loads(r.errors_path.read_text().splitlines()[0])
+    assert err["status_code"] == 429

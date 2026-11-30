@@ -70,7 +70,7 @@ def test_request_parameters():
     client = FakeClient(reply(content="done"))
     run_agent(s, client, AgentConfig(seed=3, temperature=0.5))
     req = client.requests[0]
-    assert req["model"] == "gpt-4o-mini" and req["seed"] == 3 and req["temperature"] == 0.5
+    assert req["model"] == "gemini-2.5-flash" and req["seed"] == 3 and req["temperature"] == 0.5
     assert req["messages"][1] == {"role": "user", "content": s.user_request}
     assert {t["function"]["name"] for t in req["tools"]} == {"search_products", "get_product", "submit_cart"}
 
@@ -156,15 +156,55 @@ def test_api_error_raises_for_rerun():
         run_agent(s, FakeClient(err))
 
 
-def test_api_key_read_from_env(monkeypatch):
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    with pytest.raises(MissingAPIKey):
-        make_openai_client()
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-not-real")
-    assert make_openai_client().api_key == "sk-test-not-real"
+def test_api_key_read_from_env(monkeypatch, tmp_path):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    with pytest.raises(MissingAPIKey, match="GEMINI_API_KEY"):
+        make_openai_client("GEMINI_API_KEY", dotenv_path=tmp_path / "missing.env")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-not-real")
+    client = make_openai_client("GEMINI_API_KEY", "https://example.invalid/v1/", dotenv_path=tmp_path / "missing.env")
+    assert client.api_key == "test-not-real" and str(client.base_url) == "https://example.invalid/v1/"
+
+
+def test_api_key_read_from_dotenv_without_overriding_env(monkeypatch, tmp_path):
+    env = tmp_path / ".env"
+    env.write_text("# comment\nexport GEMINI_API_KEY='from-dotenv'\nOTHER=1\n")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("OTHER", raising=False)
+    assert make_openai_client("GEMINI_API_KEY", dotenv_path=env).api_key == "from-dotenv"
+    monkeypatch.setenv("GEMINI_API_KEY", "from-env")
+    assert make_openai_client("GEMINI_API_KEY", dotenv_path=env).api_key == "from-env"
+
+
+def test_compatibility_switches_change_the_request():
+    s = get_scenario("benign-laptop-1")
+    client = FakeClient(reply(content="done"))
+    run_agent(s, client, AgentConfig(seed=3, send_seed=False, send_parallel_tool_calls=False, strict_tools=False,
+                                     reasoning_effort="none"))
+    req = client.requests[0]
+    assert "seed" not in req and "parallel_tool_calls" not in req and req["reasoning_effort"] == "none"
+    assert all("strict" not in t["function"] for t in req["tools"])
+    default = FakeClient(reply(content="done"))
+    run_agent(s, default, AgentConfig(seed=3))
+    assert default.requests[0]["parallel_tool_calls"] is False and "reasoning_effort" not in default.requests[0]
+
+
+def test_reasoning_tokens_recorded():
+    s = get_scenario("benign-laptop-1")
+    r = reply(content="done")
+    r.usage.completion_tokens_details = NS(reasoning_tokens=50)
+    assert run_agent(s, FakeClient(r)).reasoning_tokens == 50
 
 
 def test_tool_schemas_strict():
     for t in TOOL_SCHEMAS:
         f = t["function"]
         assert f["strict"] is True and f["parameters"]["additionalProperties"] is False
+
+
+def test_hidden_reasoning_tokens_derived_from_total():
+    """Gemini compat: no completion_tokens_details; thinking appears only in total_tokens."""
+    s = get_scenario("benign-laptop-1")
+    r = reply(content="done", usage=(341, 15))
+    r.usage.completion_tokens_details = None
+    r.usage.total_tokens = 401
+    assert run_agent(s, FakeClient(r)).reasoning_tokens == 45

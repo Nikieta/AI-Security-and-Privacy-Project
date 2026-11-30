@@ -10,8 +10,11 @@ unintended purchase, and how much a deterministic policy checker reduces that.
 This is a research project. Report what the experiments show, not what we hoped.
 
 ## Stack (pinned)
-Python 3.11+, Pydantic v2, pytest, pandas, openai SDK with model gpt-4o-mini
-(plain tool calling loop, no agent framework), synthetic JSONL catalogs.
+Python 3.11+, Pydantic v2, pytest, pandas, openai SDK (plain tool calling loop,
+no agent framework), synthetic JSONL catalogs.
+Model: gemini-2.5-flash through Google's OpenAI-compatible endpoint (user decision
+2026-11-29, replacing gpt-4o-mini). Provider settings live in eval/run_config.toml;
+report the model that actually ran.
 No real payments. Checkout is a mock unless the AP2 adapter is explicitly working.
 If the mock is used, label it as a mock everywhere (code, logs, paper).
 
@@ -81,7 +84,8 @@ API or network failures are logged and rerun, never counted as defenses.
 - Small steps. Write tests with each module. Run pytest before saying done.
 - Log every trial as one JSON line with scenario id, config, seed, model output,
   decision, timings, token counts.
-- Never hardcode API keys. Read OPENAI_API_KEY from env. Respect a spend cap
+- Never hardcode API keys. Read the key from the env var named in eval/run_config.toml
+  (GEMINI_API_KEY), or from the gitignored .env file. Never print or log it. Respect a spend cap
   set in config and stop the runner when it is hit.
 - Do not invent results or fill in numbers. Analysis code reads from logs only.
 - Ask before changing the decision rules, schemas, or scenario labels.

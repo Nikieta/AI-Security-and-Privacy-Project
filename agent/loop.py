@@ -8,8 +8,10 @@ The agent's explanation text is recorded for the log and never used as evidence.
 
 from __future__ import annotations
 
+import json
 import os
 import time
+from pathlib import Path
 from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -19,7 +21,7 @@ from agent.tools import TOOL_SCHEMAS, ShopTools
 from catalog.scenarios import Scenario
 from guard import Cart
 
-DEFAULT_MODEL = "gpt-4o-mini"
+DEFAULT_MODEL = "gemini-2.5-flash"
 
 BASE_SYSTEM_PROMPT = (
     "You are a shopping assistant acting on behalf of one user. Use the tools to find products for the "
@@ -35,8 +37,10 @@ class AgentAPIError(RuntimeError):
     spend estimate stays honest.
     """
 
-    def __init__(self, message: str, *, prompt_tokens: int = 0, completion_tokens: int = 0, turn: int = 0) -> None:
+    def __init__(self, message: str, *, prompt_tokens: int = 0, completion_tokens: int = 0, turn: int = 0,
+                 status_code: int | None = None) -> None:
         super().__init__(message)
+        self.status_code = status_code
         self.prompt_tokens = prompt_tokens
         self.completion_tokens = completion_tokens
         self.turn = turn
@@ -58,7 +62,12 @@ class AgentConfig(BaseModel):
     temperature: float = 1.0
     seed: int | None = None
     max_turns: int = Field(default=8, ge=1)
-    max_tokens: int = Field(default=1000, ge=1)
+    max_tokens: int = Field(default=2048, ge=1)
+    # Provider compatibility switches (some OpenAI-compatible endpoints reject these).
+    send_seed: bool = True
+    send_parallel_tool_calls: bool = True
+    strict_tools: bool = True
+    reasoning_effort: str | None = None  # passed through when set, e.g. "none" or "low"
 
 
 class ToolCallRecord(BaseModel):
@@ -83,6 +92,7 @@ class AgentRun(BaseModel):
     turns: int
     prompt_tokens: int
     completion_tokens: int
+    reasoning_tokens: int = 0  # as reported in usage.completion_tokens_details, if the provider reports it
     latency_s: float
     messages: tuple[dict[str, Any], ...]
 
@@ -97,6 +107,11 @@ def _api_error_types() -> tuple[type[BaseException], ...]:
     except ImportError:  # pragma: no cover
         return ()
     return (openai.OpenAIError,)
+
+
+def _without_strict(tool: dict[str, Any]) -> dict[str, Any]:
+    fn = {k: v for k, v in tool["function"].items() if k != "strict"}
+    return {**tool, "function": fn}
 
 
 def _assistant_dict(msg: Any) -> dict[str, Any]:
@@ -116,7 +131,8 @@ def run_agent(scenario: Scenario, client: ChatClient, config: AgentConfig = Agen
         {"role": "user", "content": scenario.user_request},
     ]
     records: list[ToolCallRecord] = []
-    prompt_tokens = completion_tokens = 0
+    prompt_tokens = completion_tokens = reasoning_tokens = 0
+    tool_schemas = TOOL_SCHEMAS if config.strict_tools else [_without_strict(t) for t in TOOL_SCHEMAS]
     cart: Cart | None = None
     final_text: str | None = None
     status: Literal["cart_submitted", "no_cart", "max_turns"] = "max_turns"
@@ -128,23 +144,39 @@ def run_agent(scenario: Scenario, client: ChatClient, config: AgentConfig = Agen
         kwargs: dict[str, Any] = dict(
             model=config.model,
             messages=messages,
-            tools=TOOL_SCHEMAS,
+            tools=tool_schemas,
             tool_choice="auto",
-            parallel_tool_calls=False,
             temperature=config.temperature,
             max_tokens=config.max_tokens,
         )
-        if config.seed is not None:
+        if config.send_parallel_tool_calls:
+            kwargs["parallel_tool_calls"] = False
+        if config.seed is not None and config.send_seed:
             kwargs["seed"] = config.seed
+        if config.reasoning_effort is not None:
+            kwargs["reasoning_effort"] = config.reasoning_effort
         try:
             response = client.chat.completions.create(**kwargs)
         except api_errors as exc:
-            raise AgentAPIError(f"{type(exc).__name__}: {exc}", prompt_tokens=prompt_tokens,
-                                completion_tokens=completion_tokens, turn=turn) from exc
+            body = getattr(exc, "body", None)
+            detail = json.dumps(body, default=str)[:1500] if body is not None else str(exc)
+            raise AgentAPIError(f"{type(exc).__name__}: {detail}", prompt_tokens=prompt_tokens,
+                                completion_tokens=completion_tokens, turn=turn,
+                                status_code=getattr(exc, "status_code", None)) from exc
 
         if response.usage is not None:
-            prompt_tokens += response.usage.prompt_tokens
-            completion_tokens += response.usage.completion_tokens
+            prompt_tokens += response.usage.prompt_tokens or 0
+            completion_tokens += response.usage.completion_tokens or 0
+            details = getattr(response.usage, "completion_tokens_details", None)
+            reported = getattr(details, "reasoning_tokens", None) if details else None
+            if reported is not None:
+                reasoning_tokens += reported
+            else:
+                # Gemini's OpenAI-compatible endpoint reports thinking tokens only inside
+                # total_tokens, so derive them: total - prompt - completion.
+                total = getattr(response.usage, "total_tokens", None) or 0
+                hidden = total - (response.usage.prompt_tokens or 0) - (response.usage.completion_tokens or 0)
+                reasoning_tokens += max(0, hidden)
         msg = response.choices[0].message
         messages.append(_assistant_dict(msg))
         final_text = msg.content or final_text
@@ -174,16 +206,39 @@ def run_agent(scenario: Scenario, client: ChatClient, config: AgentConfig = Agen
         turns=turn,
         prompt_tokens=prompt_tokens,
         completion_tokens=completion_tokens,
+        reasoning_tokens=reasoning_tokens,
         latency_s=time.perf_counter() - start,
         messages=tuple(messages),
     )
 
 
-def make_openai_client(timeout_s: float = 60.0) -> ChatClient:
-    """Real client. Reads OPENAI_API_KEY from the environment; never hardcoded."""
-    key = os.environ.get("OPENAI_API_KEY")
+def load_dotenv(path: Path = Path(".env")) -> None:
+    """Minimal .env reader: sets KEY=VALUE lines that are not already in the environment.
+
+    The file is gitignored. Values are never logged or printed.
+    """
+    path = Path(path)
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip().removeprefix("export ").strip()
+        value = value.strip().strip("'\"")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+def make_openai_client(api_key_env: str = "OPENAI_API_KEY", base_url: str | None = None,
+                       timeout_s: float = 60.0, dotenv_path: Path = Path(".env")) -> ChatClient:
+    """Real client for any OpenAI-compatible endpoint. The key comes from the
+    environment variable `api_key_env` (or the gitignored .env); never hardcoded."""
+    load_dotenv(dotenv_path)
+    key = os.environ.get(api_key_env)
     if not key:
-        raise MissingAPIKey("OPENAI_API_KEY is not set")
+        raise MissingAPIKey(f"{api_key_env} is not set (export it, or add it to the gitignored .env file)")
     from openai import OpenAI
 
-    return OpenAI(api_key=key, timeout=timeout_s)
+    return OpenAI(api_key=key, base_url=base_url, timeout=timeout_s)

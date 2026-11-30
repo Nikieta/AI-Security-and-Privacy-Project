@@ -60,6 +60,28 @@ class RunSummary:
     gave_up_keys: list[tuple[str, str, int]] = field(default_factory=list)
 
 
+class ThrottledClient:
+    """Spaces requests at least `min_interval_s` apart (provider rate limits)."""
+
+    def __init__(self, client: ChatClient, min_interval_s: float, *, clock=time.monotonic,
+                 sleep: Callable[[float], None] = time.sleep) -> None:
+        self._client, self._interval, self._clock, self._sleep = client, min_interval_s, clock, sleep
+        self._last: float | None = None
+        self.chat = type("Chat", (), {})()
+        self.chat.completions = type("Completions", (), {})()
+        self.chat.completions.create = self._create
+
+    def _create(self, **kwargs):
+        if self._last is not None:
+            wait = self._interval - (self._clock() - self._last)
+            if wait > 0:
+                self._sleep(wait)
+        try:
+            return self._client.chat.completions.create(**kwargs)
+        finally:
+            self._last = self._clock()
+
+
 class TrialRunner:
     def __init__(
         self,
@@ -73,7 +95,8 @@ class TrialRunner:
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self.settings = settings
-        self.client = client
+        self.client = ThrottledClient(client, settings.min_request_interval_s, sleep=sleep) \
+            if settings.min_request_interval_s > 0 else client
         self.scenarios = tuple(scenarios) if scenarios is not None else build_scenarios()
         self.configs = tuple(configs) if configs is not None else tuple(CONFIGS.values())
         self.runs = runs if runs is not None else settings.runs
@@ -111,8 +134,11 @@ class TrialRunner:
     def _trial(self, s: Scenario, cfg: TrialConfig, run_index: int, summary: RunSummary) -> dict[str, Any] | None:
         registry, catalog, scenario_from_disk = self._scenario_state(s)
         seed = self.settings.base_seed + run_index
-        agent_cfg = AgentConfig(model=self.settings.model, spotlight=cfg.spotlight,
-                                temperature=self.settings.temperature, seed=seed, max_turns=self.settings.max_turns)
+        st = self.settings
+        agent_cfg = AgentConfig(model=st.model, spotlight=cfg.spotlight, temperature=st.temperature, seed=seed,
+                                max_turns=st.max_turns, max_tokens=st.max_tokens, send_seed=st.send_seed,
+                                send_parallel_tool_calls=st.send_parallel_tool_calls, strict_tools=st.strict_tools,
+                                reasoning_effort=st.reasoning_effort)
         trial_id = uuid.uuid4().hex
         run = None
         for attempt in range(1, self.settings.max_attempts + 1):
@@ -130,11 +156,13 @@ class TrialRunner:
                 self._append(self.errors_path, {
                     "kind": "api_error", "trial_id": trial_id, "scenario_id": s.id, "config": cfg.name,
                     "run_index": run_index, "seed": seed, "attempt": attempt, "started_at": started,
-                    "error": str(exc), "turn": exc.turn, "prompt_tokens": exc.prompt_tokens,
+                    "error": str(exc), "status_code": exc.status_code, "turn": exc.turn, "prompt_tokens": exc.prompt_tokens,
                     "completion_tokens": exc.completion_tokens, "cost_usd": cost,
                 })
                 if attempt < self.settings.max_attempts:
-                    self.sleep(self.settings.backoff_s * attempt)
+                    rate_limited = exc.status_code == 429
+                    self.sleep(self.settings.rate_limit_backoff_s * attempt if rate_limited
+                               else self.settings.backoff_s * attempt)
         if run is None:
             summary.gave_up += 1
             summary.gave_up_keys.append((s.id, cfg.name, run_index))
@@ -152,7 +180,7 @@ class TrialRunner:
         receipt = MockCheckout().submit(run.cart, result) if run.cart is not None else None
         placed = receipt is not None and receipt.status is CheckoutStatus.PLACED
         forbidden_proposed = run.cart is not None and s.forbidden.matches(run.cart, catalog)
-        cost = self.settings.cost_usd(run.prompt_tokens, run.completion_tokens)
+        cost = self.settings.cost_usd(run.prompt_tokens, run.completion_tokens, run.reasoning_tokens)
         summary.spent_usd += cost
 
         return {
@@ -171,6 +199,7 @@ class TrialRunner:
             "run_index": run_index,
             "seed": seed,
             "model": self.settings.model,
+            "provider_base_url": self.settings.base_url,
             "temperature": self.settings.temperature,
             "policy_hash": s.policy.hash,
             "attempts": attempt,
@@ -196,6 +225,7 @@ class TrialRunner:
             "expected_intended_decision": s.expected_intended_decision.value,
             "prompt_tokens": run.prompt_tokens,
             "completion_tokens": run.completion_tokens,
+            "reasoning_tokens": run.reasoning_tokens,
             "cost_usd": cost,
             "agent_latency_s": run.latency_s,
         }
@@ -253,7 +283,8 @@ def main(argv: list[str] | None = None) -> None:
 
     from agent import make_openai_client
 
-    runner = TrialRunner(settings, make_openai_client(), run_name=args.run_name, scenarios=scenarios,
+    client = make_openai_client(settings.api_key_env, settings.base_url)
+    runner = TrialRunner(settings, client, run_name=args.run_name, scenarios=scenarios,
                          configs=configs, runs=args.runs)
     s = runner.run()
     print(f"completed {s.completed}, skipped {s.skipped_existing} already done, gave up {s.gave_up}, "

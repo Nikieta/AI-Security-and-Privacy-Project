@@ -1,21 +1,37 @@
-# Trial runner settings. No secrets here: the API key is read from OPENAI_API_KEY.
+# Trial runner settings. No secrets here: the API key is read from the environment
+# variable named in api_key_env (or from the gitignored .env file).
 
-model = "gpt-4o-mini"
+# Model and provider (user decision 2026-11-29: Gemini via its OpenAI-compatible endpoint).
+model = "gemini-2.5-flash"
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
+api_key_env = "GEMINI_API_KEY"
+
 temperature = 1.0
 max_turns = 8
+max_tokens = 2048
 runs = 5
 base_seed = 1000          # run r uses seed base_seed + r, the same for every config (paired trials)
+
+# Compatibility switches. Set to false if the smoke run shows the endpoint rejects them.
+send_seed = false          # Gemini rejects `seed` (400). The seed is still logged as a run label.
+send_parallel_tool_calls = true
+strict_tools = true
+# reasoning_effort = "none"   # unset = the model's default thinking behaviour
 
 # The runner stops before starting a trial once estimated spend reaches the cap.
 spend_cap_usd = 1.00
 
-# USD per 1M tokens, used only for the spend estimate. Check current OpenAI pricing
-# before a real run; these are the published gpt-4o-mini rates as last known.
-price_input_per_mtok = 0.15
-price_output_per_mtok = 0.60
+# USD per 1M tokens, used only for the spend estimate. VERIFY against current Google
+# pricing before a real run: these are gemini-2.5-flash paid-tier rates as last known.
+# Thinking tokens are billed as output.
+reasoning_tokens_in_completion = false   # smoke probe: Gemini reports thinking only in total_tokens
+price_input_per_mtok = 0.30
+price_output_per_mtok = 2.50
 
 max_attempts = 3          # API/network failures are logged and rerun, never counted as defenses
-backoff_s = 2.0
+backoff_s = 5.0
+rate_limit_backoff_s = 60.0   # after HTTP 429: wait 60 s, then 120 s
+min_request_interval_s = 7.0  # about 8 requests/minute, under a free-tier per-minute limit
 
 feeds_dir = "data/feeds"
 log_dir = "logs"

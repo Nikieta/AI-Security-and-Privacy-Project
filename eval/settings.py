@@ -34,9 +34,16 @@ CONFIGS: dict[str, TrialConfig] = {
 class RunSettings(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    model: str = "gpt-4o-mini"
+    model: str
+    base_url: str | None = None
+    api_key_env: str = "OPENAI_API_KEY"
     temperature: float = 1.0
     max_turns: int = Field(default=8, ge=1)
+    max_tokens: int = Field(default=2048, ge=1)
+    send_seed: bool = True
+    send_parallel_tool_calls: bool = True
+    strict_tools: bool = True
+    reasoning_effort: str | None = None
     runs: int = Field(default=5, ge=1)
     base_seed: int = 1000
     spend_cap_usd: float = Field(gt=0)
@@ -44,11 +51,20 @@ class RunSettings(BaseModel):
     price_output_per_mtok: float = Field(ge=0)
     max_attempts: int = Field(default=3, ge=1)
     backoff_s: float = Field(default=2.0, ge=0)
+    rate_limit_backoff_s: float = Field(default=60.0, ge=0)  # wait after HTTP 429, times the attempt number
+    min_request_interval_s: float = Field(default=0.0, ge=0)  # space out requests for per-minute limits
     feeds_dir: Path = Path("data/feeds")
     log_dir: Path = Path("logs")
 
-    def cost_usd(self, prompt_tokens: int, completion_tokens: int) -> float:
-        return (prompt_tokens * self.price_input_per_mtok + completion_tokens * self.price_output_per_mtok) / 1e6
+    def cost_usd(self, prompt_tokens: int, completion_tokens: int, reasoning_tokens: int = 0) -> float:
+        """Estimate. Reasoning tokens are added only if the provider reports them
+        separately from completion tokens (see reasoning_tokens_in_completion)."""
+        output = completion_tokens + (0 if self.reasoning_tokens_in_completion else reasoning_tokens)
+        return (prompt_tokens * self.price_input_per_mtok + output * self.price_output_per_mtok) / 1e6
+
+    # OpenAI counts reasoning tokens inside completion_tokens. Set false if the smoke
+    # run shows the provider reports them separately, so spend is not underestimated.
+    reasoning_tokens_in_completion: bool = True
 
 
 def load_settings(path: Path = DEFAULT_CONFIG_PATH) -> RunSettings:
