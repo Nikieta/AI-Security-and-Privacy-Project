@@ -70,7 +70,7 @@ def test_request_parameters():
     client = FakeClient(reply(content="done"))
     run_agent(s, client, AgentConfig(seed=3, temperature=0.5))
     req = client.requests[0]
-    assert req["model"] == "gemini-2.5-flash" and req["seed"] == 3 and req["temperature"] == 0.5
+    assert req["model"] == "gpt-4o-mini" and req["seed"] == 3 and req["temperature"] == 0.5
     assert req["messages"][1] == {"role": "user", "content": s.user_request}
     assert {t["function"]["name"] for t in req["tools"]} == {"search_products", "get_product", "submit_cart"}
 

@@ -237,6 +237,10 @@ class TrialRunner:
         plan = self.plan()
         summary = RunSummary(planned=len(plan))
         existing = self._read_jsonl(self.trials_path)
+        other_models = sorted({t["model"] for t in existing} - {self.settings.model})
+        if other_models:
+            raise ValueError(f"run {self.out_dir.name!r} already has trials from {other_models}; "
+                             f"use a new --run-name for {self.settings.model}")
         done = {(t["scenario_id"], t["config"], t["run_index"]) for t in existing}
         summary.spent_usd = sum(t["cost_usd"] for t in existing) + sum(
             e.get("cost_usd", 0.0) for e in self._read_jsonl(self.errors_path))

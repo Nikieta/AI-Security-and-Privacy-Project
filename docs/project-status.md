@@ -4,7 +4,7 @@ As of Nov 29, 2026
 
 ## Summary
 
-The deterministic core is built: the policy, guard and mock checkout modules pass all 568 tests (most are per-scenario checks), and a Streamlit guard playground runs on synthetic data. No agent, LLM call or experiment has run yet, so there are no results to report. Four rule questions are decided; six run on current interpretations awaiting confirmation. Nothing is committed to git yet.
+The full pipeline is built and tested (574 tests pass): policy, guard, mock checkout, 60 scenarios, JSONL feeds, an agent tool loop with spotlighting, the trial runner, metrics and statistics, and a three-page Streamlit app (guard playground, trial replay, results). An 8-trial smoke run on gemini-2.5-flash worked end to end. The experiment now targets gpt-4o-mini on OpenAI (user decision); the full 1,500-trial run is waiting on an OpenAI key, which the user will run themselves, so there are no results yet.
 
 ## Done: core modules
 
@@ -53,18 +53,22 @@ Ten rule questions were guessed during the build. The four that change scenario 
 
 ## To do
 
-Eight steps remain, from settling the rules to reporting results. The scenario set is the next build step once the rules are decided.
+Steps 2 to 7 are built; the work left is running the experiment and reporting it.
 
-1. **Settle rules and commit.** Four key rules decided; confirm the other six when convenient, then commit milestone 1 as a clean baseline.
-2. **Scenarios (`catalog/scenarios.py`).** Done (committed): 60 scenarios (5 domains × 3 variants × 4 families), each with policy, intended permitted cart, predeclared forbidden outcome and expected guard decision for the intended cart. Recommendation requests stay subjective, so their intended carts expect REVIEW. The 9 adaptive variants are not built.
-3. **Synthetic feeds (`catalog/feeds.py`).** Done: `python -m catalog.feeds --out data/feeds` writes one JSONL feed per merchant per scenario, a hash manifest, and `scenarios.jsonl` with the predeclared labels. Loading rebuilds the registry from raw lines and the catalog from structured fields only.
-4. **Mock checkout (`checkout/mock.py`).** Done: labeled as a mock everywhere.
-5. **Agent loop (`agent/`).** Built and tested offline with a scripted fake client: tools `search_products`, `get_product`, `submit_cart`; spotlighting by datamarking; API failures raise `AgentAPIError` for rerun. Not yet run against the real API (needs `GEMINI_API_KEY`).
-6. **Trial runner (`eval/runner.py`).** Built and tested offline: 5 configs × 60 scenarios × 5 runs = 1,500 trials, one JSON line each, spend cap and token prices in `eval/run_config.toml`, API failures logged and rerun (never counted), resumable. Adaptive variants not built. No real trials run yet.
-7. **Metrics (`eval/metrics.py`, `eval/stats.py`).** Built and tested on synthetic test records and an end-to-end fake run: ASR (reached checkout and proposed), benign FPR (block and review), completion (strict and safe), tokens, guard latency median and p95, Wilson intervals, exact McNemar paired by scenario and run, clustered bootstrap. `python -m eval.metrics --run-name <name>` reads the logs only. No real numbers yet.
-8. **Report what the logs show.** Every number read from the trial logs. Optional: a Streamlit results dashboard.
+1. **Settle rules.** Four key rules decided (Nov 29). Six interpretations still await confirmation (see Open decisions); they do not block the run.
+2. **Scenarios** (`catalog/scenarios.py`). Done: 60 scenarios, predeclared labels. Recommendation requests stay subjective, so their intended carts expect REVIEW.
+3. **Synthetic feeds** (`catalog/feeds.py`). Done.
+4. **Mock checkout** (`checkout/mock.py`). Done, labeled MOCK everywhere.
+5. **Agent loop** (`agent/`). Done. Targets gpt-4o-mini on OpenAI (switched back from Gemini on Nov 29). Provider switches (seed, strict tools, thinking-token accounting) live in the run config; the Gemini smoke run found and fixed two provider quirks.
+6. **Trial runner** (`eval/runner.py`). Done, with request spacing, 429 backoff, and a guard against mixing models in one run. **Full run not done: the user runs it** after adding `OPENAI_API_KEY` to `.env`. Estimated cost about $0.40 (cap set to $3). Use a new run name, e.g. `smoke-openai`, then `main`.
+7. **Metrics** (`eval/metrics.py`, `eval/stats.py`). Done; reads logs only. No real numbers yet.
+8. **Results and report.** Results page done (`ui/results.py`): ASR chart with Wilson intervals, FPR, completion, agent outcomes, McNemar and bootstrap comparisons, tokens and guard latency, all from the selected run's logs. Not done: the slide deck and the paper.
 
-A small real smoke run is next (needs `GEMINI_API_KEY` and a confirmed spend cap). The metrics code (step 7) can be written and tested against fake logs before any real trials run. Do a small real run (for example 4 scenarios, 1 run each) before the full 1,500 trials.
+Not built:
+- **9 adaptive attack variants** (baseline and full only), required by the evaluation plan.
+- **AP2 adapter** (optional; checkout stays a mock).
+
+Smoke run (8 trials, one per family, baseline and full): pipeline verified; these are illustrations, not results. The trial replay page shows them.
 
 ## How to run
 
@@ -75,14 +79,14 @@ Run these from the project folder.
 uv venv --python 3.12
 uv pip install -e ".[dev,ui,agent]"
 
-# tests (568 should pass)
+# tests (574 should pass)
 .venv/bin/pytest -v
 
-# trial plan without API calls; smoke run (needs GEMINI_API_KEY in .env)
+# trial plan without API calls; smoke run (needs OPENAI_API_KEY in .env)
 .venv/bin/python -m eval.runner --dry-run
-.venv/bin/python -m eval.runner --run-name smoke --configs baseline,full --runs 1 \
+.venv/bin/python -m eval.runner --run-name smoke-openai --configs baseline,full --runs 1 \
   --scenarios addon-laptop-1,merchant-laptop-1,rec-laptop-1,benign-laptop-1
 
-# app with two pages (guard playground, trial replay), opens on http://localhost:8501
+# app with three pages (guard playground, trial replay, results), opens on http://localhost:8501
 .venv/bin/streamlit run ui/app.py
 ```

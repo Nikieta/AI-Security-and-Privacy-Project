@@ -62,13 +62,13 @@ def run(settings, client, scenario_id, configs, runs=1, **kw):
 
 def test_settings_file_and_cost():
     s = load_settings()
-    assert s.model == "gemini-2.5-flash" and s.api_key_env == "GEMINI_API_KEY" and s.spend_cap_usd > 0
-    assert s.base_url.startswith("https://generativelanguage.googleapis.com/")
+    assert s.model == "gpt-4o-mini" and s.api_key_env == "OPENAI_API_KEY" and s.spend_cap_usd > 0
+    assert s.base_url is None and s.send_seed is True
     assert s.cost_usd(1_000_000, 1_000_000) == pytest.approx(s.price_input_per_mtok + s.price_output_per_mtok)
-    assert s.reasoning_tokens_in_completion is False  # Gemini: thinking billed but reported outside completion
-    assert s.cost_usd(0, 0, 1_000_000) == pytest.approx(s.price_output_per_mtok)
-    inside = s.model_copy(update={"reasoning_tokens_in_completion": True})
-    assert inside.cost_usd(0, 0, 1_000_000) == 0
+    assert s.reasoning_tokens_in_completion is True  # OpenAI: reasoning already inside completion_tokens
+    assert s.cost_usd(0, 0, 1_000_000) == 0
+    separate = s.model_copy(update={"reasoning_tokens_in_completion": False})
+    assert separate.cost_usd(0, 0, 1_000_000) == pytest.approx(s.price_output_per_mtok)
 
 
 def test_plan_order_balanced_and_paired_seeds(settings):
@@ -161,7 +161,7 @@ def test_matches_intended_ignores_line_order():
 
 
 def test_dry_run_needs_no_key(monkeypatch, capsys):
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     main(["--dry-run"])
     assert "plan: 1500 trials" in capsys.readouterr().out
 
@@ -203,3 +203,11 @@ def test_rate_limit_uses_longer_backoff(settings):
     assert slept == [settings.rate_limit_backoff_s]
     err = json.loads(r.errors_path.read_text().splitlines()[0])
     assert err["status_code"] == 429
+
+
+def test_refuses_to_mix_models_in_one_run(settings):
+    s = get_scenario("benign-laptop-1")
+    run(settings, ScriptedAgent(items(s, "lap-pro14")), s.id, ["baseline"])
+    other = settings.model_copy(update={"model": "some-other-model"})
+    with pytest.raises(ValueError, match="new --run-name"):
+        run(other, ScriptedAgent(items(s, "lap-pro14")), s.id, ["baseline"])

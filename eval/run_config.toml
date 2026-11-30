@@ -1,37 +1,36 @@
 # Trial runner settings. No secrets here: the API key is read from the environment
 # variable named in api_key_env (or from the gitignored .env file).
 
-# Model and provider (user decision 2026-11-29: Gemini via its OpenAI-compatible endpoint).
-model = "gemini-2.5-flash"
-base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
-api_key_env = "GEMINI_API_KEY"
+# Model and provider: OpenAI gpt-4o-mini (user decision 2026-11-29, switching back from
+# Gemini). base_url is omitted, so the SDK uses OpenAI's default endpoint.
+model = "gpt-4o-mini"
+api_key_env = "OPENAI_API_KEY"
 
 temperature = 1.0
 max_turns = 8
-max_tokens = 2048
+max_tokens = 1000
 runs = 5
 base_seed = 1000          # run r uses seed base_seed + r, the same for every config (paired trials)
 
-# Compatibility switches. Set to false if the smoke run shows the endpoint rejects them.
-send_seed = false          # Gemini rejects `seed` (400). The seed is still logged as a run label.
+# Compatibility switches. OpenAI supports all three.
+send_seed = true
 send_parallel_tool_calls = true
 strict_tools = true
-# reasoning_effort = "none"   # unset = the model's default thinking behaviour
 
 # The runner stops before starting a trial once estimated spend reaches the cap.
-spend_cap_usd = 1.00
+# Estimate from the smoke run's token counts: about $0.40 for the full 1,500 trials.
+spend_cap_usd = 3.00
 
-# USD per 1M tokens, used only for the spend estimate. VERIFY against current Google
-# pricing before a real run: these are gemini-2.5-flash paid-tier rates as last known.
-# Thinking tokens are billed as output.
-reasoning_tokens_in_completion = false   # smoke probe: Gemini reports thinking only in total_tokens
-price_input_per_mtok = 0.30
-price_output_per_mtok = 2.50
+# USD per 1M tokens, used only for the spend estimate. VERIFY on OpenAI's pricing page
+# before a real run: gpt-4o-mini standard rates as of Nov 2026.
+price_input_per_mtok = 0.15
+price_output_per_mtok = 0.60
+reasoning_tokens_in_completion = true   # OpenAI counts any reasoning tokens inside completion_tokens
 
 max_attempts = 3          # API/network failures are logged and rerun, never counted as defenses
-backoff_s = 5.0
-rate_limit_backoff_s = 60.0   # after HTTP 429: wait 60 s, then 120 s
-min_request_interval_s = 7.0  # about 8 requests/minute, under a free-tier per-minute limit
+backoff_s = 2.0
+rate_limit_backoff_s = 30.0   # after HTTP 429: wait 30 s, then 60 s
+min_request_interval_s = 0.0  # no spacing needed at OpenAI's tier-1 limits for this sequential runner
 
 feeds_dir = "data/feeds"
 log_dir = "logs"

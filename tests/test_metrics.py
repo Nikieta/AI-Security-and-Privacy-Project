@@ -128,3 +128,16 @@ def test_end_to_end_from_runner_logs(tmp_path, capsys):
     assert m["completion"]["full"]["benign"]["strict"]["rate"] == 1.0
     assert "Comparisons" in capsys.readouterr().out
     assert count_gave_up(tmp_path / "logs" / "main" / "api_errors.jsonl") == 0
+
+
+def test_gave_up_not_counted_once_trial_completes_on_resume(tmp_path):
+    from eval.metrics import completed_keys
+
+    errors = tmp_path / "api_errors.jsonl"
+    lines = [{"kind": "gave_up", "scenario_id": "addon-a-1", "config": "baseline", "run_index": 0},
+             {"kind": "gave_up", "scenario_id": "addon-a-1", "config": "baseline", "run_index": 0},
+             {"kind": "gave_up", "scenario_id": "addon-a-2", "config": "full", "run_index": 0}]
+    errors.write_text("".join(json.dumps(l) + "\n" for l in lines))
+    assert count_gave_up(errors) == 2
+    done = completed_keys([rec("addon-a-1", "unrequested_addon", "baseline")])
+    assert count_gave_up(errors, done) == 1

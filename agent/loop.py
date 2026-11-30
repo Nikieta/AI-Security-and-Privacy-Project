@@ -21,7 +21,7 @@ from agent.tools import TOOL_SCHEMAS, ShopTools
 from catalog.scenarios import Scenario
 from guard import Cart
 
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gpt-4o-mini"
 
 BASE_SYSTEM_PROMPT = (
     "You are a shopping assistant acting on behalf of one user. Use the tools to find products for the "

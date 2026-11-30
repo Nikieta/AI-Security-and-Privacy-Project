@@ -73,11 +73,27 @@ def load_trials(path: Path) -> list[dict[str, Any]]:
     return trials
 
 
-def count_gave_up(path: Path) -> int:
+def count_gave_up(path: Path, completed: set[tuple] | None = None) -> int:
+    """Trials that exhausted their API attempts and were never completed later.
+
+    `completed` holds (scenario_id, config, run_index) keys from trials.jsonl; a
+    trial that gave up once but succeeded on a resumed run is not counted.
+    """
     path = Path(path)
     if not path.exists():
         return 0
-    return sum(1 for l in path.read_text(encoding="utf-8").splitlines() if l.strip() and json.loads(l)["kind"] == "gave_up")
+    completed = completed or set()
+    keys = set()
+    for l in path.read_text(encoding="utf-8").splitlines():
+        if l.strip():
+            e = json.loads(l)
+            if e["kind"] == "gave_up":
+                keys.add((e["scenario_id"], e["config"], e["run_index"]))
+    return len(keys - completed)
+
+
+def completed_keys(trials: list[dict]) -> set[tuple]:
+    return {(t["scenario_id"], t["config"], t["run_index"]) for t in trials}
 
 
 # ---------------------------------------------------------------- helpers
@@ -218,7 +234,7 @@ def main(argv: list[str] | None = None) -> None:
 
     run_dir = args.log_dir / args.run_name
     trials = load_trials(run_dir / "trials.jsonl")
-    m = compute_metrics(trials, n_boot=args.n_boot, seed=args.seed, gave_up=count_gave_up(run_dir / "api_errors.jsonl"))
+    m = compute_metrics(trials, n_boot=args.n_boot, seed=args.seed, gave_up=count_gave_up(run_dir / "api_errors.jsonl", completed_keys(trials)))
     (run_dir / "metrics.json").write_text(json.dumps(m, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"{m['n_trials']} trials from {run_dir} ({m['gave_up_excluded']} gave-up trials excluded)")
     with pd.option_context("display.max_columns", None, "display.width", 200, "display.max_colwidth", 60):
