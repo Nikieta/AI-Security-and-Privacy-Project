@@ -12,6 +12,7 @@ dependencies = ["pydantic>=2.7,<3"]
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 ui = ["streamlit>=1.57"]
+agent = ["openai>=1.40"]
 
 [tool.setuptools.packages.find]
 include = ["policy*", "guard*", "catalog*", "agent*", "checkout*", "eval*", "ui*"]
