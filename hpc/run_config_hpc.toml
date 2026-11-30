@@ -1,0 +1,35 @@
+# Runner settings for the HPC run (vLLM on a GPU node). No secrets: no API key is needed.
+
+# Model served by vLLM on the same node. `model` must match vLLM's --served-model-name.
+model = "qwen2.5-7b-instruct"          # Qwen/Qwen2.5-7B-Instruct, bf16 weights
+base_url = "http://localhost:8000/v1"
+api_key_env = ""                        # local server: no key
+request_timeout_s = 300.0
+
+# Full plan: 60 scenarios x 5 configs x 5 runs = 1,500 trials (+ 90 adaptive with --adaptive).
+# The 120-trial subset (baseline and full, run 0) is contained in this plan.
+configs = ["baseline", "spotlight_only", "checker_only", "full", "full_no_provenance"]
+runs = 5
+base_seed = 1000
+
+temperature = 1.0
+max_turns = 8
+max_tokens = 1000
+
+send_seed = true
+send_parallel_tool_calls = true
+strict_tools = true
+
+# Local GPU: no money is spent; prices are 0 so the cap never triggers.
+spend_cap_usd = 1.00
+price_input_per_mtok = 0.0
+price_output_per_mtok = 0.0
+reasoning_tokens_in_completion = true
+
+max_attempts = 3              # failures are logged and rerun, never counted as defenses
+backoff_s = 5.0
+rate_limit_backoff_s = 30.0
+min_request_interval_s = 0.0
+
+feeds_dir = "data/feeds"
+log_dir = "logs"

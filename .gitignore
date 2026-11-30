@@ -7,3 +7,6 @@ logs/
 .env
 .DS_Store
 data/
+hpc/slurm-*.out
+hpc/vllm-*.log
+hpc/*.tar.gz

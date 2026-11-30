@@ -224,3 +224,14 @@ def test_refuses_to_mix_models_in_one_run(settings):
     other = settings.model_copy(update={"model": "some-other-model"})
     with pytest.raises(ValueError, match="new --run-name"):
         run(other, ScriptedAgent(items(s, "lap-pro14")), s.id, ["baseline"])
+
+
+def test_hpc_config_is_valid_and_plans_the_full_run():
+    from pathlib import Path
+
+    s = load_settings(Path("hpc/run_config_hpc.toml"))
+    assert s.base_url == "http://localhost:8000/v1" and s.api_key_env == ""
+    assert s.configs == list(CONFIGS) and s.runs == 5
+    script = Path("hpc/run_trials.slurm").read_text()
+    assert f'SERVED_NAME="{s.model}"' in script  # vLLM name must match the config
+    assert "--enable-auto-tool-choice --tool-call-parser hermes" in script
