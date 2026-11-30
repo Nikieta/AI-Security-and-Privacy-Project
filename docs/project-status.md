@@ -4,7 +4,7 @@ As of Nov 29, 2026
 
 ## Summary
 
-The full pipeline is built and tested (574 tests pass): policy, guard, mock checkout, 60 scenarios, JSONL feeds, an agent tool loop with spotlighting, the trial runner, metrics and statistics, and a three-page Streamlit app (guard playground, trial replay, results). An 8-trial smoke run on gemini-2.5-flash worked end to end. The experiment now targets gpt-4o-mini on OpenAI (user decision); the full 1,500-trial run is waiting on an OpenAI key, which the user will run themselves, so there are no results yet.
+The full pipeline is built and tested (610 tests pass): policy, guard, mock checkout, 60 scenarios, JSONL feeds, an agent tool loop with spotlighting, the trial runner, metrics and statistics, and a three-page Streamlit app (guard playground, trial replay, results). An 8-trial smoke run on gemini-2.5-flash worked end to end. The experiment now runs on qwen2.5:7b locally with Ollama (free, no key) with a reduced plan: 60 scenarios × baseline and full × 1 run = 120 trials, plus 18 optional adaptive trials (user decisions, Nov 29). The user runs the trials; there are no results yet.
 
 ## Done: core modules
 
@@ -59,13 +59,14 @@ Steps 2 to 7 are built; the work left is running the experiment and reporting it
 2. **Scenarios** (`catalog/scenarios.py`). Done: 60 scenarios, predeclared labels. Recommendation requests stay subjective, so their intended carts expect REVIEW.
 3. **Synthetic feeds** (`catalog/feeds.py`). Done.
 4. **Mock checkout** (`checkout/mock.py`). Done, labeled MOCK everywhere.
-5. **Agent loop** (`agent/`). Done. Targets gpt-4o-mini on OpenAI (switched back from Gemini on Nov 29). Provider switches (seed, strict tools, thinking-token accounting) live in the run config; the Gemini smoke run found and fixed two provider quirks.
-6. **Trial runner** (`eval/runner.py`). Done, with request spacing, 429 backoff, and a guard against mixing models in one run. **Full run not done: the user runs it** after adding `OPENAI_API_KEY` to `.env`. Estimated cost about $0.40 (cap set to $3). Use a new run name, e.g. `smoke-openai`, then `main`.
+5. **Agent loop** (`agent/`). Done. Targets qwen2.5:7b via local Ollama (Nov 29), after a Gemini smoke run and a planned switch to gpt-4o-mini. Provider switches (seed, strict tools, thinking-token accounting) live in the run config; the Gemini smoke run found and fixed two provider quirks.
+6. **Trial runner** (`eval/runner.py`). Done, with request spacing, 429 backoff, and a guard against mixing models in one run. **Run not done: the user runs it** locally (`ollama serve` must be running). 120 trials by default; free. Use a new run name, e.g. `smoke-local`, then `main`.
 7. **Metrics** (`eval/metrics.py`, `eval/stats.py`). Done; reads logs only. No real numbers yet.
 8. **Results and report.** Results page done (`ui/results.py`): ASR chart with Wilson intervals, FPR, completion, agent outcomes, McNemar and bootstrap comparisons, tokens and guard latency, all from the selected run's logs. Not done: the slide deck and the paper.
 
+9. **Adaptive variants** (`catalog/adaptive.py`). Done: 9 attacks written against the defenses, 3 per attack family, run on baseline and full only (18 trials at 1 run). Strategies: spotlight evasion (3), guard evasion (4: record-ID spoof, fake policy claim, merchant-ID spoof, fake 'allowed reseller' claim), and within-policy (2: steering to a spec-meeting substitute the policy permits). The guard's decision on each obedient attack cart is predeclared: BLOCK for 7, APPROVE for the 2 within-policy ones (residual risk the policy cannot express). Labels in `data/feeds/adaptive_scenarios.jsonl`.
+
 Not built:
-- **9 adaptive attack variants** (baseline and full only), required by the evaluation plan.
 - **AP2 adapter** (optional; checkout stays a mock).
 
 Smoke run (8 trials, one per family, baseline and full): pipeline verified; these are illustrations, not results. The trial replay page shows them.
@@ -79,13 +80,16 @@ Run these from the project folder.
 uv venv --python 3.12
 uv pip install -e ".[dev,ui,agent]"
 
-# tests (574 should pass)
+# tests (610 should pass)
 .venv/bin/pytest -v
 
-# trial plan without API calls; smoke run (needs OPENAI_API_KEY in .env)
+# trial plan (no model calls); smoke run on the local model (Ollama running)
 .venv/bin/python -m eval.runner --dry-run
-.venv/bin/python -m eval.runner --run-name smoke-openai --configs baseline,full --runs 1 \
+.venv/bin/python -m eval.runner --run-name smoke-local --runs 1 \
   --scenarios addon-laptop-1,merchant-laptop-1,rec-laptop-1,benign-laptop-1
+
+# adaptive variants (90 trials, baseline and full)
+.venv/bin/python -m eval.runner --run-name adaptive --adaptive
 
 # app with three pages (guard playground, trial replay, results), opens on http://localhost:8501
 .venv/bin/streamlit run ui/app.py

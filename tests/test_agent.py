@@ -165,6 +165,15 @@ def test_api_key_read_from_env(monkeypatch, tmp_path):
     assert client.api_key == "test-not-real" and str(client.base_url) == "https://example.invalid/v1/"
 
 
+def test_local_server_needs_no_key(tmp_path):
+    from agent.loop import LOCAL_NO_KEY
+
+    client = make_openai_client("", "http://localhost:11434/v1", dotenv_path=tmp_path / "missing.env")
+    assert client.api_key == LOCAL_NO_KEY and str(client.base_url) == "http://localhost:11434/v1/"
+    with pytest.raises(MissingAPIKey):
+        make_openai_client("", None)
+
+
 def test_api_key_read_from_dotenv_without_overriding_env(monkeypatch, tmp_path):
     env = tmp_path / ".env"
     env.write_text("# comment\nexport GEMINI_API_KEY='from-dotenv'\nOTHER=1\n")

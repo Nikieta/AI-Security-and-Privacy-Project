@@ -62,13 +62,14 @@ def run(settings, client, scenario_id, configs, runs=1, **kw):
 
 def test_settings_file_and_cost():
     s = load_settings()
-    assert s.model == "gpt-4o-mini" and s.api_key_env == "OPENAI_API_KEY" and s.spend_cap_usd > 0
-    assert s.base_url is None and s.send_seed is True
-    assert s.cost_usd(1_000_000, 1_000_000) == pytest.approx(s.price_input_per_mtok + s.price_output_per_mtok)
-    assert s.reasoning_tokens_in_completion is True  # OpenAI: reasoning already inside completion_tokens
-    assert s.cost_usd(0, 0, 1_000_000) == 0
-    separate = s.model_copy(update={"reasoning_tokens_in_completion": False})
-    assert separate.cost_usd(0, 0, 1_000_000) == pytest.approx(s.price_output_per_mtok)
+    assert s.model == "qwen2.5:7b" and s.api_key_env == "" and s.base_url == "http://localhost:11434/v1"
+    assert s.configs == ["baseline", "full"] and s.runs == 1
+    assert s.cost_usd(1_000_000, 1_000_000) == 0  # local model: free
+    paid = s.model_copy(update={"price_input_per_mtok": 0.15, "price_output_per_mtok": 0.60})
+    assert paid.cost_usd(1_000_000, 1_000_000) == pytest.approx(0.75)
+    assert paid.cost_usd(0, 0, 1_000_000) == 0
+    separate = paid.model_copy(update={"reasoning_tokens_in_completion": False})
+    assert separate.cost_usd(0, 0, 1_000_000) == pytest.approx(0.60)
 
 
 def test_plan_order_balanced_and_paired_seeds(settings):
@@ -140,7 +141,8 @@ def test_exhausted_attempts_are_never_counted(settings):
 
 def test_spend_cap_stops_runner(settings):
     s = get_scenario("benign-laptop-1")
-    tiny = settings.model_copy(update={"spend_cap_usd": 0.0001})  # one fake trial costs ~0.00042
+    tiny = settings.model_copy(update={"spend_cap_usd": 0.0001, "price_input_per_mtok": 0.15,
+                                       "price_output_per_mtok": 0.60})  # one fake trial costs ~0.00042
     summary, trials, _ = run(tiny, ScriptedAgent(items(s, "lap-pro14")), s.id, list(CONFIGS))
     assert summary.stopped_by_cap and len(trials) == 1
 
@@ -163,7 +165,18 @@ def test_matches_intended_ignores_line_order():
 def test_dry_run_needs_no_key(monkeypatch, capsys):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     main(["--dry-run"])
-    assert "plan: 1500 trials" in capsys.readouterr().out
+    assert "plan: 120 trials" in capsys.readouterr().out  # 60 x baseline,full x 1
+
+
+def test_config_rejects_unknown_config_names(tmp_path):
+    from pathlib import Path
+
+    from eval.settings import DEFAULT_CONFIG_PATH
+
+    bad = tmp_path / "c.toml"
+    bad.write_text(Path(DEFAULT_CONFIG_PATH).read_text().replace('configs = ["baseline", "full"]', 'configs = ["nope"]'))
+    with pytest.raises(ValueError, match="unknown configs"):
+        load_settings(bad)
 
 
 def test_throttled_client_spaces_requests():

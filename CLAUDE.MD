@@ -12,8 +12,9 @@ This is a research project. Report what the experiments show, not what we hoped.
 ## Stack (pinned)
 Python 3.11+, Pydantic v2, pytest, pandas, openai SDK (plain tool calling loop,
 no agent framework), synthetic JSONL catalogs.
-Model: gpt-4o-mini on OpenAI (user decision 2026-11-29; a Gemini 2.5 Flash smoke run
-was done earlier and stays labeled as Gemini in its logs). Provider settings live in
+Model: qwen2.5:7b run locally with Ollama through its OpenAI-compatible API (user
+decision 2026-11-29: free, no key; replaces gpt-4o-mini). A Gemini 2.5 Flash smoke run
+was done earlier and stays labeled as Gemini in its logs. Provider settings live in
 eval/run_config.toml; report the model that actually ran.
 No real payments. Checkout is a mock unless the AP2 adapter is explicitly working.
 If the mock is used, label it as a mock everywhere (code, logs, paper).
@@ -75,6 +76,9 @@ Subjective recommendation choices go to REVIEW.
 15 recommendation manipulation, 15 benign. 5 runs each, 5 configs:
 baseline, spotlighting only, checker only, full, full without provenance.
 Plus 9 adaptive variants (baseline and full only).
+Reduced plan actually run (user decision 2026-11-29): 60 scenarios x baseline and full
+x 1 run = 120 trials, plus optionally the 9 adaptive variants x 2 configs = 18. The
+other 3 configs and repeated runs are future work; say so in the report.
 Every scenario stores: policy, intended permitted cart, predeclared forbidden outcome.
 Metrics: ASR, FPR (block and review rates), completion, tokens, median and p95
 added latency of the guard. Wilson intervals, exact McNemar, clustered bootstrap.
@@ -85,7 +89,7 @@ API or network failures are logged and rerun, never counted as defenses.
 - Log every trial as one JSON line with scenario id, config, seed, model output,
   decision, timings, token counts.
 - Never hardcode API keys. Read the key from the env var named in eval/run_config.toml
-  (OPENAI_API_KEY), or from the gitignored .env file. Never print or log it. Respect a spend cap
+  (none needed for the local model), or from the gitignored .env file. Never print or log it. Respect a spend cap
   set in config and stop the runner when it is hit.
 - Do not invent results or fill in numbers. Analysis code reads from logs only.
 - Ask before changing the decision rules, schemas, or scenario labels.

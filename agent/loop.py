@@ -231,12 +231,21 @@ def load_dotenv(path: Path = Path(".env")) -> None:
             os.environ[key] = value
 
 
-def make_openai_client(api_key_env: str = "OPENAI_API_KEY", base_url: str | None = None,
+LOCAL_NO_KEY = "local-no-key"  # placeholder for local servers (Ollama) that ignore the key
+
+
+def make_openai_client(api_key_env: str | None = "OPENAI_API_KEY", base_url: str | None = None,
                        timeout_s: float = 60.0, dotenv_path: Path = Path(".env")) -> ChatClient:
     """Real client for any OpenAI-compatible endpoint. The key comes from the
-    environment variable `api_key_env` (or the gitignored .env); never hardcoded."""
-    load_dotenv(dotenv_path)
-    key = os.environ.get(api_key_env)
+    environment variable `api_key_env` (or the gitignored .env); never hardcoded.
+    api_key_env empty/None means a local server that needs no key (e.g. Ollama)."""
+    if not api_key_env:
+        if not base_url:
+            raise MissingAPIKey("api_key_env is empty but no local base_url is set")
+        key = LOCAL_NO_KEY
+    else:
+        load_dotenv(dotenv_path)
+        key = os.environ.get(api_key_env)
     if not key:
         raise MissingAPIKey(f"{api_key_env} is not set (export it, or add it to the gitignored .env file)")
     from openai import OpenAI

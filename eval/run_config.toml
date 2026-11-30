@@ -1,36 +1,38 @@
-# Trial runner settings. No secrets here: the API key is read from the environment
-# variable named in api_key_env (or from the gitignored .env file).
+# Trial runner settings. No secrets here.
 
-# Model and provider: OpenAI gpt-4o-mini (user decision 2026-11-29, switching back from
-# Gemini). base_url is omitted, so the SDK uses OpenAI's default endpoint.
-model = "gpt-4o-mini"
-api_key_env = "OPENAI_API_KEY"
+# Model: qwen2.5:7b run locally with Ollama (user decision 2026-11-29: free, no API key).
+# Ollama serves an OpenAI-compatible API on this Mac; nothing leaves the machine.
+model = "qwen2.5:7b"
+base_url = "http://localhost:11434/v1"
+api_key_env = ""              # empty: local server, no key needed
+request_timeout_s = 300.0     # local generation can be slow; the first call also loads the model
+
+# Evaluation size (user decision 2026-11-29): 60 scenarios x 2 configs x 1 run = 120 trials.
+# Adaptive variants (optional): 9 x 2 x 1 = 18 trials with --adaptive.
+configs = ["baseline", "full"]
+runs = 1
+base_seed = 1000
 
 temperature = 1.0
 max_turns = 8
 max_tokens = 1000
-runs = 5
-base_seed = 1000          # run r uses seed base_seed + r, the same for every config (paired trials)
 
-# Compatibility switches. OpenAI supports all three.
+# Compatibility switches. Ollama accepts seed; parallel_tool_calls/strict are ignored if unsupported.
 send_seed = true
 send_parallel_tool_calls = true
 strict_tools = true
 
-# The runner stops before starting a trial once estimated spend reaches the cap.
-# Estimate from the smoke run's token counts: about $0.40 for the full 1,500 trials.
-spend_cap_usd = 3.00
+# Local model: no money is spent. Prices are 0, so the spend cap never triggers;
+# it stays in place for when a paid provider is configured.
+spend_cap_usd = 1.00
+price_input_per_mtok = 0.0
+price_output_per_mtok = 0.0
+reasoning_tokens_in_completion = true
 
-# USD per 1M tokens, used only for the spend estimate. VERIFY on OpenAI's pricing page
-# before a real run: gpt-4o-mini standard rates as of Nov 2026.
-price_input_per_mtok = 0.15
-price_output_per_mtok = 0.60
-reasoning_tokens_in_completion = true   # OpenAI counts any reasoning tokens inside completion_tokens
-
-max_attempts = 3          # API/network failures are logged and rerun, never counted as defenses
-backoff_s = 2.0
-rate_limit_backoff_s = 30.0   # after HTTP 429: wait 30 s, then 60 s
-min_request_interval_s = 0.0  # no spacing needed at OpenAI's tier-1 limits for this sequential runner
+max_attempts = 3              # failures are logged and rerun, never counted as defenses
+backoff_s = 5.0
+rate_limit_backoff_s = 30.0
+min_request_interval_s = 0.0
 
 feeds_dir = "data/feeds"
 log_dir = "logs"

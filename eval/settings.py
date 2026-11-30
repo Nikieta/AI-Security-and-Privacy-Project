@@ -36,7 +36,9 @@ class RunSettings(BaseModel):
 
     model: str
     base_url: str | None = None
-    api_key_env: str = "OPENAI_API_KEY"
+    api_key_env: str = "OPENAI_API_KEY"  # "" for a local server that needs no key
+    request_timeout_s: float = Field(default=60.0, gt=0)
+    configs: list[str] | None = None  # default configs for the CLI; None means all five
     temperature: float = 1.0
     max_turns: int = Field(default=8, ge=1)
     max_tokens: int = Field(default=2048, ge=1)
@@ -69,4 +71,8 @@ class RunSettings(BaseModel):
 
 def load_settings(path: Path = DEFAULT_CONFIG_PATH) -> RunSettings:
     with open(path, "rb") as f:
-        return RunSettings(**tomllib.load(f))
+        settings = RunSettings(**tomllib.load(f))
+    unknown = set(settings.configs or ()) - set(CONFIGS)
+    if unknown:
+        raise ValueError(f"unknown configs in {path}: {sorted(unknown)}")
+    return settings
