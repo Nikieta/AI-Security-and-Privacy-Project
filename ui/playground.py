@@ -1,6 +1,6 @@
 """AP2 Guard playground: build a policy and a cart, see the guard's decision.
 
-Run: streamlit run ui/playground.py
+Run: streamlit run ui/app.py (or ui/playground.py alone)
 Synthetic demo data only. No agent, no LLM, no checkout (not even the mock).
 """
 

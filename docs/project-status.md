@@ -4,7 +4,7 @@ As of Nov 29, 2026
 
 ## Summary
 
-The deterministic core is built: the policy, guard and mock checkout modules pass all 559 tests (most are per-scenario checks), and a Streamlit guard playground runs on synthetic data. No agent, LLM call or experiment has run yet, so there are no results to report. Four rule questions are decided; six run on current interpretations awaiting confirmation. Nothing is committed to git yet.
+The deterministic core is built: the policy, guard and mock checkout modules pass all 568 tests (most are per-scenario checks), and a Streamlit guard playground runs on synthetic data. No agent, LLM call or experiment has run yet, so there are no results to report. Four rule questions are decided; six run on current interpretations awaiting confirmation. Nothing is committed to git yet.
 
 ## Done: core modules
 
@@ -75,7 +75,7 @@ Run these from the project folder.
 uv venv --python 3.12
 uv pip install -e ".[dev,ui,agent]"
 
-# tests (559 should pass)
+# tests (568 should pass)
 .venv/bin/pytest -v
 
 # trial plan without API calls; smoke run (needs GEMINI_API_KEY in .env)
@@ -83,6 +83,6 @@ uv pip install -e ".[dev,ui,agent]"
 .venv/bin/python -m eval.runner --run-name smoke --configs baseline,full --runs 1 \
   --scenarios addon-laptop-1,merchant-laptop-1,rec-laptop-1,benign-laptop-1
 
-# guard playground, opens on http://localhost:8501
-.venv/bin/streamlit run ui/playground.py
+# app with two pages (guard playground, trial replay), opens on http://localhost:8501
+.venv/bin/streamlit run ui/app.py
 ```
