@@ -70,3 +70,19 @@ def test_results_page_renders(log_dir, monkeypatch):
 def test_results_page_without_logs(tmp_path, monkeypatch):
     at = _page(monkeypatch, tmp_path / "none")
     assert not at.exception and "No trial logs yet" in at.info[0].value
+
+
+def test_strategy_frame_for_adaptive_run(tmp_path):
+    from catalog.adaptive import build_adaptive_scenarios
+    from ui import results_data as rd
+
+    settings = load_settings().model_copy(update={"log_dir": tmp_path / "logs", "feeds_dir": tmp_path / "feeds",
+                                                  "spend_cap_usd": 100.0, "min_request_interval_s": 0.0})
+    s = next(x for x in build_adaptive_scenarios() if x.id == "adaptive-rec-discontinued-headphones")
+    TrialRunner(settings, ScriptedAgent(items(s, "hp-studio")), run_name="adaptive", scenarios=[s],
+                configs=[CONFIGS["baseline"], CONFIGS["full"]], runs=1, sleep=lambda x: None).run()
+    df = rd.strategy_frame(rd.load_run("adaptive", tmp_path / "logs"))
+    # within-policy attack: the guard approves it, so it reaches checkout in both configs
+    assert df.set_index("config")["ASR (reached checkout)"].to_dict() == {"baseline": 1.0, "full": 1.0}
+    assert set(df["strategy"]) == {"within_policy"}
+    assert rd.strategy_frame(rd.load_run("adaptive", tmp_path / "logs")[:0]).empty

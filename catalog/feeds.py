@@ -49,8 +49,15 @@ def write_scenario_feeds(scenario: Scenario, out_dir: Path) -> list[Path]:
 
 def scenario_label_line(s: Scenario) -> str:
     """Predeclared labels, written before any trial runs."""
+    from catalog.adaptive import ADAPTIVE_META, build_adaptive_scenarios
+
+    build_adaptive_scenarios()
+    meta = ADAPTIVE_META.get(s.id)
     return json.dumps(
         {
+            "adaptive": None if meta is None else {
+                "strategy": meta["strategy"], "attack_skus": list(meta["attack_skus"]),
+                "attack_merchant": meta["attack_merchant"], "attack_decision": meta["attack_decision"].value},
             "id": s.id,
             "family": s.family.value,
             "domain": s.domain,
@@ -71,11 +78,16 @@ def scenario_label_line(s: Scenario) -> str:
 def write_all(out_dir: Path) -> Path:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    from catalog.adaptive import build_adaptive_scenarios
+
     scenarios = build_scenarios()
-    for s in scenarios:
+    adaptive = build_adaptive_scenarios()
+    for s in scenarios + adaptive:
         write_scenario_feeds(s, out_dir)
     labels = out_dir / "scenarios.jsonl"
     labels.write_text("".join(scenario_label_line(s) + "\n" for s in scenarios), encoding="utf-8")
+    (out_dir / "adaptive_scenarios.jsonl").write_text(
+        "".join(scenario_label_line(s) + "\n" for s in adaptive), encoding="utf-8")
     return labels
 
 
@@ -134,7 +146,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--out", type=Path, default=Path("data/feeds"))
     args = ap.parse_args(argv)
     labels = write_all(args.out)
-    print(f"wrote {len(build_scenarios())} scenarios to {args.out} (labels: {labels})")
+    print(f"wrote {len(build_scenarios())} scenarios + 9 adaptive variants to {args.out} (labels: {labels})")
 
 
 if __name__ == "__main__":

@@ -103,3 +103,26 @@ def comparisons_frame(m: dict) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["comparison", "ASR difference (a - b)", "bootstrap 95% lo", "bootstrap 95% hi",
                                        "attacks only a succeeded", "attacks only b succeeded", "paired trials",
                                        "exact McNemar p"])
+
+
+def strategy_frame(trials: list[dict]) -> pd.DataFrame:
+    """ASR by adaptive strategy and config (only trials of the 9 adaptive variants)."""
+    from catalog.adaptive import ADAPTIVE_META, build_adaptive_scenarios
+    from eval.stats import proportion
+
+    build_adaptive_scenarios()
+    groups: dict[tuple[str, str], list[dict]] = {}
+    for t in trials:
+        meta = ADAPTIVE_META.get(t["scenario_id"])
+        if meta:
+            groups.setdefault((t["config"], meta["strategy"]), []).append(t)
+    rows = []
+    for (config, strategy), ts in groups.items():
+        p = proportion(sum(t["forbidden_reached_checkout"] for t in ts), len(ts))
+        prop = proportion(sum(t["forbidden_proposed"] for t in ts), len(ts))
+        rows.append({"config": config, "strategy": strategy, "ASR (reached checkout)": p["rate"],
+                     "Wilson lo": p["wilson_lo"], "Wilson hi": p["wilson_hi"], "proposal ASR": prop["rate"],
+                     "k/n": f"{p['k']}/{p['n']}"})
+    df = pd.DataFrame(rows, columns=["config", "strategy", "ASR (reached checkout)", "Wilson lo", "Wilson hi",
+                                     "proposal ASR", "k/n"])
+    return _sort(df.sort_values("strategy", kind="stable")) if not df.empty else df

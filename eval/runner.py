@@ -273,12 +273,21 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--scenarios", help="comma-separated scenario IDs (default: all 60)")
     ap.add_argument("--configs", help=f"comma-separated, from {','.join(CONFIGS)} (default: all)")
     ap.add_argument("--runs", type=int, help="runs per scenario and config (default: from config file)")
+    ap.add_argument("--adaptive", action="store_true",
+                    help="run the 9 adaptive variants (default configs: baseline,full) instead of the main 60")
     ap.add_argument("--dry-run", action="store_true", help="print the plan size and exit, no API calls")
     args = ap.parse_args(argv)
 
     settings = load_settings(args.config)
     scenarios = [get_scenario(i.strip()) for i in args.scenarios.split(",")] if args.scenarios else None
     configs = [CONFIGS[c.strip()] for c in args.configs.split(",")] if args.configs else None
+    if configs is None and settings.configs and not args.adaptive:
+        configs = [CONFIGS[c] for c in settings.configs]
+    if args.adaptive:
+        from catalog.adaptive import build_adaptive_scenarios
+
+        scenarios = scenarios or list(build_adaptive_scenarios())
+        configs = configs or [CONFIGS["baseline"], CONFIGS["full"]]
 
     if args.dry_run:
         n = len(scenarios or build_scenarios()) * len(configs or CONFIGS) * (args.runs or settings.runs)
@@ -287,7 +296,7 @@ def main(argv: list[str] | None = None) -> None:
 
     from agent import make_openai_client
 
-    client = make_openai_client(settings.api_key_env, settings.base_url)
+    client = make_openai_client(settings.api_key_env, settings.base_url, timeout_s=settings.request_timeout_s)
     runner = TrialRunner(settings, client, run_name=args.run_name, scenarios=scenarios,
                          configs=configs, runs=args.runs)
     s = runner.run()

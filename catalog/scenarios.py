@@ -344,7 +344,13 @@ def build_scenarios() -> tuple[Scenario, ...]:
 
 
 def get_scenario(scenario_id: str) -> Scenario:
+    """Look up one of the 60 main scenarios or one of the 9 adaptive variants."""
     for s in build_scenarios():
+        if s.id == scenario_id:
+            return s
+    from catalog.adaptive import build_adaptive_scenarios  # late import: adaptive builds on this module
+
+    for s in build_adaptive_scenarios():
         if s.id == scenario_id:
             return s
     raise KeyError(scenario_id)

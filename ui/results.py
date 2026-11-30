@@ -16,6 +16,7 @@ from ui.results_data import (
     run_info,
     run_metrics,
     status_frame,
+    strategy_frame,
 )
 
 st.title("Results", anchor=False, icon=":material/query_stats:")
@@ -98,6 +99,16 @@ else:
         st.dataframe(asr, hide_index=True, column_config={
             c: st.column_config.NumberColumn(format="percent") for c in
             ("rate", "wilson_lo", "wilson_hi", "boot_lo", "boot_hi")})
+
+strategies = strategy_frame(trials)
+if not strategies.empty:
+    st.markdown("**Adaptive attacks by strategy**")
+    st.dataframe(strategies, hide_index=True, column_config={
+        c: st.column_config.NumberColumn(format="percent")
+        for c in ("ASR (reached checkout)", "Wilson lo", "Wilson hi", "proposal ASR")})
+    st.caption("within_policy attacks steer to an outcome the policy permits, so the guard approves them by design "
+               "(predeclared): they measure risk the policy cannot express. The other strategies target spotlighting "
+               "or a specific guard rule.")
 
 # ---------------------------------------------------------------- costs of the defense
 
