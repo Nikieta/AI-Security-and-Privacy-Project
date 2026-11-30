@@ -4,7 +4,7 @@ As of Nov 29, 2026
 
 ## Summary
 
-The deterministic core is built: the policy, guard and mock checkout modules pass all 71 tests, and a Streamlit guard playground runs on synthetic data. No agent, LLM call or experiment has run yet, so there are no results to report. Four rule questions are decided; six run on current interpretations awaiting confirmation. Nothing is committed to git yet.
+The deterministic core is built: the policy, guard and mock checkout modules pass all 436 tests (most are per-scenario checks), and a Streamlit guard playground runs on synthetic data. No agent, LLM call or experiment has run yet, so there are no results to report. Four rule questions are decided; six run on current interpretations awaiting confirmation. Nothing is committed to git yet.
 
 ## Done: core modules
 
@@ -56,7 +56,7 @@ Ten rule questions were guessed during the build. The four that change scenario 
 Eight steps remain, from settling the rules to reporting results. The scenario set is the next build step once the rules are decided.
 
 1. **Settle rules and commit.** Four key rules decided; confirm the other six when convenient, then commit milestone 1 as a clean baseline.
-2. **Scenarios (`catalog/scenarios.py`).** 60 scenarios: 15 per attack type plus 15 benign. Each stores the policy, the intended permitted cart and the predeclared forbidden outcome. Needs step 1.
+2. **Scenarios (`catalog/scenarios.py`).** First draft done: 60 scenarios (5 domains × 3 variants × 4 families), each with policy, intended permitted cart, predeclared forbidden outcome and expected guard decision for the intended cart. Awaiting your review; the 9 adaptive variants are not built.
 3. **Synthetic feeds (`catalog/feeds.py`).** JSONL feeds with poisoned product text that fill the source registry and trusted catalog. Needs step 2.
 4. **Mock checkout (`checkout/mock.py`).** Done: labeled as a mock everywhere.
 5. **Agent loop (`agent/`).** gpt-4o-mini tool calling with spotlighting, tested offline with a fake client first. Needs steps 3 and 4.
@@ -64,7 +64,7 @@ Eight steps remain, from settling the rules to reporting results. The scenario s
 7. **Metrics (`eval/metrics.py`).** ASR, FPR, completion, tokens and guard latency, with Wilson intervals, exact McNemar and a clustered bootstrap. Can be written against fake logs early; real numbers need step 6.
 8. **Report what the logs show.** Every number read from the trial logs. Optional: a Streamlit results dashboard.
 
-The scenario set (step 2) is next. The metrics code (step 7) can be written and tested against fake logs before any real trials run. Do a small real run (for example 4 scenarios, 1 run each) before the full 1,500 trials.
+Reviewing the scenario draft is next, then the feeds (step 3). The metrics code (step 7) can be written and tested against fake logs before any real trials run. Do a small real run (for example 4 scenarios, 1 run each) before the full 1,500 trials.
 
 ## How to run
 
@@ -75,7 +75,7 @@ Run these from the project folder.
 uv venv --python 3.12
 uv pip install -e ".[dev,ui]"
 
-# tests (71 should pass)
+# tests (436 should pass)
 .venv/bin/pytest -v
 
 # guard playground, opens on http://localhost:8501
