@@ -15,3 +15,5 @@ data/
 hpc/slurm-*.out
 hpc/vllm-*.log
 hpc/*.tar.gz
+# Office lock files
+~$*

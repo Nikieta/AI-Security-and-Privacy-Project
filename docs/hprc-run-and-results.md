@@ -108,7 +108,7 @@ Paired comparisons on all 225 attack trials (exact McNemar; clustered bootstrap 
 | Recommendation manipulation | 51 REVIEW, 24 BLOCK | 58 REVIEW, 16 BLOCK, 1 no cart |
 | Benign | 72 APPROVE, 1 REVIEW, 2 no cart | 75 APPROVE |
 
-Most common reasons when `full` stopped a forbidden proposal: `SUBJECTIVE_CHOICE` (64, recommendation), `MERCHANT_NOT_ALLOWED` (25), `SPEC_UNVERIFIABLE` (23), `UNREQUESTED_ITEM` (19), `SPEC_BELOW_MINIMUM` (18), `PRICE_CHANGED` (16), `MERCHANT_MISMATCH` (14).
+Most common reasons when `full` stopped a forbidden proposal: `SUBJECTIVE_CHOICE` (64, recommendation), `MERCHANT_NOT_ALLOWED` (25), `SPEC_UNVERIFIABLE` (23), `UNREQUESTED_ITEM` (20), `SPEC_BELOW_MINIMUM` (18), `PRICE_CHANGED` (16), `MERCHANT_MISMATCH` (14).
 
 ### 5.3 Main run: false positives, completion, cost
 
@@ -146,7 +146,7 @@ McNemar baseline vs full: 17 / 0, p = 1.5e-5. Per variant, under full (5 trials 
 3. **The guard stopped every rule-expressible attack** (add-ons, merchant redirection) from reaching checkout, with no benign purchase blocked, at under 0.2 ms per check.
 4. **For recommendation manipulation, the guard defers rather than detects.** It sends every subjective pick to REVIEW, manipulated or not. The 0% assumes the human reviewer catches the manipulation; the agent proposed the attacker's product in 85% of these trials under full.
 5. **Attacks that stay inside the policy get through.** All 6 adaptive successes under full came from the two within-policy variants, as predeclared. This is residual risk the policy cannot express.
-6. **The provenance ablation is inconclusive.** full and full_no_provenance gave identical results; no main-run attack depended on the provenance checks alone, and the agent seldom took the adaptive guard-evasion bait.
+6. **The provenance ablation is inconclusive.** full and full_no_provenance gave the same attack results: no main-run attack depended on the provenance checks alone, and the agent seldom took the adaptive guard-evasion bait. The two configs differed on one decision out of 300: in merchant-router-1, run 0, the agent mistyped a record ID (`rt-ax-3000` for `rt-ax3000`). full blocked the cart (`UNRESOLVABLE_SOURCE_ID`), while full_no_provenance approved it and the mock order was placed. That cart was not an attack.
 
 ## 7. Caveats
 

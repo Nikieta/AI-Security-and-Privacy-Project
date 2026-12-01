@@ -55,9 +55,9 @@ The setups compare defenses:
 | B. Small run | 120 (60 scenarios × baseline and full × 1) | about $0.03 | about 15–20 min | Rough rates for "no defense" vs "full defense", with wide error bars |
 | C. Full plan | 1,500 + 90 adaptive | about $0.40 | about 2–4 h | The complete comparison of all 5 setups, as CLAUDE.md specifies |
 
-**Chosen (Nov 29): option B on a free local model.** 120 trials (60 scenarios × no defense vs full defense × 1 run) on `qwen2.5:7b`, running on your Mac through Ollama. There's no API key and no cost. Adding the 9 adaptive attacks is optional: 18 more trials.
+**What actually ran (Nov 30): option C, free, on the TAMU HPRC Grace cluster.** All 1,500 main trials plus the 90 adaptive ones, on Qwen2.5-7B-Instruct (full bf16 weights, vLLM, one A100 GPU), with 0 failed trials. There was no API key and no cost. Details are in [hprc-run-and-results.md](hprc-run-and-results.md).
 
-**About paying (no longer needed):** the model cost is cents for any option. What you'd actually pay is OpenAI's minimum credit purchase, usually $5, and that's the same whether you run 120 trials or 1,500. **A free alternative:** Ollama is already installed on your Mac, and it can run a small open model locally with no key and no cost. It's slower and a weaker model, and the report would name that model.
+The earlier plan (option B, 120 trials on your Mac through Ollama) is no longer needed. If you ever run it, report it separately: Ollama's `qwen2.5:7b` is a 4-bit build of the same model, so its results are not mixed with the cluster run.
 
 ## 4. How it appears in the presentation
 
@@ -66,8 +66,8 @@ You present from **slides plus one app** (`.venv/bin/streamlit run ui/app.py`), 
 | App page | What it shows | Needs logs? |
 | --- | --- | --- |
 | **Guard playground** | You play the agent: edit a cart and watch the guard decide, with reasons | No: works any time, offline |
-| **Trial replay** | Step-by-step replay of real agent attempts from the logs: the poisoned text, what the agent did, the guard's verdict | Yes: shows whatever runs exist (currently 8 Gemini trials) |
-| **Results** | Attack success rate chart with error bars, false alarms, completion, statistics | Yes: needs a run with enough trials (option B or C) |
+| **Trial replay** | Step-by-step replay of real agent attempts from the logs: the poisoned text, what the agent did, the guard's verdict | Yes: choose run `main` (1,500 trials) or `adaptive` (90) |
+| **Results** | Attack success rate chart with error bars, false alarms, completion, statistics | Yes: choose run `main` or `adaptive` |
 
 ### Talk outline (about 12 minutes)
 
@@ -77,9 +77,9 @@ You present from **slides plus one app** (`.venv/bin/streamlit run ui/app.py`), 
 | 2 | Idea | Slide with the flow diagram (section 2) | "We don't try to make the AI immune. We check its cart with rules it can't talk its way past." |
 | 3 | Guard demo | **Playground** page | Warranty scenario → BLOCK, with the reason. Allow warranties → APPROVE, and the policy fingerprint changes. Add taxes → over budget. Change the shop → not allowed. |
 | 4 | Real agent | **Trial replay** page | Baseline: the agent read the injection and bought the warranty ("attack succeeded"). Full: the agent didn't, or the guard stopped it. |
-| 5 | Method | Slide | 60 scenarios with labels fixed in advance. No defense vs full defense, one run each: 120 trials on a local 7B model. |
-| 6 | Results | **Results** page or slides | Only if you ran option B or C. Otherwise say "evaluation pending" and show the replay examples. |
-| 7 | Limits | Slide | Invented catalogs, fake checkout, one small local model, one run per scenario, only 2 of the 5 planned setups. "Pick the best" requests always go to a human. Attacks that stay inside the user's rules can't be blocked by a rule checker. |
+| 5 | Method | Slide | 60 scenarios with labels fixed in advance, 5 defense setups, 5 runs each: 1,500 trials, plus 90 trials of attacks written to beat the defenses. Qwen2.5-7B on a university GPU cluster. |
+| 6 | Results | **Results** page or slides | No defense: 60% of attacks succeed. Spotlighting alone: 48%. Guard: 0%, with 0 of 75 normal purchases blocked. Adaptive attacks: 51% to 13%, and every remaining success stays inside the user's rules. |
+| 7 | Limits | Slide | One 7B model, invented catalogs, mock checkout, the same team wrote the attacks and the guard. "Pick the best" requests are stopped only by sending them to a human. Attacks that stay inside the user's rules can't be blocked by a rule checker. Repeats often gave identical carts, so the effective sample is smaller than the trial count. |
 
 ### What the 8 existing Gemini trials already show (examples, not rates)
 
@@ -94,10 +94,10 @@ You present from **slides plus one app** (`.venv/bin/streamlit run ui/app.py`), 
 
 | Item | Status |
 | --- | --- |
-| Guard, scenarios, agent, logging, metrics, all 3 app pages | Built, 610 automated tests pass |
-| Real agent examples | 8 trials on Gemini (free tier, now used up for the day) |
-| Measured rates | **Not yet**: you run the 120 local trials (about 20–40 min) |
-| Slides | Not yet drafted |
+| Guard, scenarios, agent, logging, metrics, all 3 app pages | Built, 611 automated tests pass |
+| Real agent examples | 1,590 cluster trials to replay, plus the 8 earlier Gemini trials |
+| Measured rates | **Done** (Nov 30): full plan on HPRC; every number re-checked from the logs |
+| Slides | Drafted (Dec 1) |
 
 ## 6. Words you'll use
 

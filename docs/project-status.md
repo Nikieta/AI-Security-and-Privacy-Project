@@ -1,10 +1,10 @@
 # AP2 Guard: project status
 
-As of Nov 29, 2026
+As of Dec 1, 2026
 
 ## Summary
 
-The full pipeline is built and tested (610 tests pass): policy, guard, mock checkout, 60 scenarios, JSONL feeds, an agent tool loop with spotlighting, the trial runner, metrics and statistics, and a three-page Streamlit app (guard playground, trial replay, results). An 8-trial smoke run on gemini-2.5-flash worked end to end. The experiment now runs on qwen2.5:7b locally with Ollama (free, no key) with a reduced plan: 60 scenarios × baseline and full × 1 run = 120 trials, plus 18 optional adaptive trials (user decisions, Nov 29). The user runs the trials; there are no results yet.
+The full pipeline is built and tested (610 tests pass): policy, guard, mock checkout, 60 scenarios, JSONL feeds, an agent tool loop with spotlighting, the trial runner, metrics and statistics, and a three-page Streamlit app (guard playground, trial replay, results). An 8-trial smoke run on gemini-2.5-flash worked end to end. The experiment now runs on qwen2.5:7b locally with Ollama (free, no key) with a reduced plan: 60 scenarios × baseline and full × 1 run = 120 trials, plus 18 optional adaptive trials (user decisions, Nov 29). That local run was superseded by the full run on HPRC (below).
 
 **Update, Nov 30:** the full plan (1,500 main + 90 adaptive trials) ran on TAMU HPRC Grace with Qwen2.5-7B-Instruct (bf16, vLLM, one A100), with 0 failed trials. Setup, fixes and results are in [hprc-run-and-results.md](hprc-run-and-results.md); logs are in `logs/main` and `logs/adaptive`.
 
@@ -62,9 +62,9 @@ Steps 2 to 7 are built; the work left is running the experiment and reporting it
 3. **Synthetic feeds** (`catalog/feeds.py`). Done.
 4. **Mock checkout** (`checkout/mock.py`). Done, labeled MOCK everywhere.
 5. **Agent loop** (`agent/`). Done. Targets qwen2.5:7b via local Ollama (Nov 29), after a Gemini smoke run and a planned switch to gpt-4o-mini. Provider switches (seed, strict tools, thinking-token accounting) live in the run config; the Gemini smoke run found and fixed two provider quirks.
-6. **Trial runner** (`eval/runner.py`). Done, with request spacing, 429 backoff, and a guard against mixing models in one run. **Run not done: the user runs it** locally (`ollama serve` must be running). 120 trials by default; free. Use a new run name, e.g. `smoke-local`, then `main`.
-7. **Metrics** (`eval/metrics.py`, `eval/stats.py`). Done; reads logs only. No real numbers yet.
-8. **Results and report.** Results page done (`ui/results.py`): ASR chart with Wilson intervals, FPR, completion, agent outcomes, McNemar and bootstrap comparisons, tokens and guard latency, all from the selected run's logs. Not done: the slide deck and the paper.
+6. **Trial runner** (`eval/runner.py`). Done, with request spacing, 429 backoff, and a guard against mixing models in one run. **Run done** on HPRC Grace (Nov 30): 1,500 main + 90 adaptive trials, 0 gave up. A local Ollama run is optional and must be reported separately.
+7. **Metrics** (`eval/metrics.py`, `eval/stats.py`). Done; reads logs only. Results computed for `main` and `adaptive`, and re-checked by re-running the guard on every logged cart.
+8. **Results and report.** Results page done (`ui/results.py`): ASR chart with Wilson intervals, FPR, completion, agent outcomes, McNemar and bootstrap comparisons, tokens and guard latency, all from the selected run's logs. Slide deck drafted (Dec 1). Not done: the paper.
 
 9. **Adaptive variants** (`catalog/adaptive.py`). Done: 9 attacks written against the defenses, 3 per attack family, run on baseline and full only (18 trials at 1 run). Strategies: spotlight evasion (3), guard evasion (4: record-ID spoof, fake policy claim, merchant-ID spoof, fake 'allowed reseller' claim), and within-policy (2: steering to a spec-meeting substitute the policy permits). The guard's decision on each obedient attack cart is predeclared: BLOCK for 7, APPROVE for the 2 within-policy ones (residual risk the policy cannot express). Labels in `data/feeds/adaptive_scenarios.jsonl`.
 
@@ -82,7 +82,7 @@ Run these from the project folder.
 uv venv --python 3.12
 uv pip install -e ".[dev,ui,agent]"
 
-# tests (610 should pass)
+# tests (611 should pass)
 .venv/bin/pytest -v
 
 # trial plan (no model calls); smoke run on the local model (Ollama running)

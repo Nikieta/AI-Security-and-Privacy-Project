@@ -76,9 +76,9 @@ Subjective recommendation choices go to REVIEW.
 15 recommendation manipulation, 15 benign. 5 runs each, 5 configs:
 baseline, spotlighting only, checker only, full, full without provenance.
 Plus 9 adaptive variants (baseline and full only).
-Reduced plan actually run (user decision 2026-11-29): 60 scenarios x baseline and full
-x 1 run = 120 trials, plus optionally the 9 adaptive variants x 2 configs = 18. The
-other 3 configs and repeated runs are future work; say so in the report.
+Reduced plan (user decision 2026-11-29): 60 scenarios x baseline and full x 1 run =
+120 trials on local Ollama, plus optionally 18 adaptive trials. Superseded: the full
+plan ran on HPRC instead, so the local run is optional and not needed for the report.
 HPRC run (2026-11-30): the full plan was run on TAMU HPRC Grace (Qwen2.5-7B-Instruct bf16,
 vLLM 0.21.0, one A100): 1,500 main + 90 adaptive trials, 0 gave up. Logs in logs/main,
 logs/adaptive; setup, fixes and results in docs/hprc-run-and-results.md. Report it as
