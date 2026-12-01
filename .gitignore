@@ -3,7 +3,12 @@ __pycache__/
 *.pyc
 *.egg-info/
 .pytest_cache/
-logs/
+logs/*
+# HPRC full run (2026-11-30) is committed as the reported results; other local runs stay ignored.
+!logs/main/
+!logs/adaptive/
+!logs/smoke-hpc/
+!logs/vllm-20761068.log
 .env
 .DS_Store
 data/

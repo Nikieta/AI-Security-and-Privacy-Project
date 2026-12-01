@@ -6,6 +6,8 @@ As of Nov 29, 2026
 
 The full pipeline is built and tested (610 tests pass): policy, guard, mock checkout, 60 scenarios, JSONL feeds, an agent tool loop with spotlighting, the trial runner, metrics and statistics, and a three-page Streamlit app (guard playground, trial replay, results). An 8-trial smoke run on gemini-2.5-flash worked end to end. The experiment now runs on qwen2.5:7b locally with Ollama (free, no key) with a reduced plan: 60 scenarios × baseline and full × 1 run = 120 trials, plus 18 optional adaptive trials (user decisions, Nov 29). The user runs the trials; there are no results yet.
 
+**Update, Nov 30:** the full plan (1,500 main + 90 adaptive trials) ran on TAMU HPRC Grace with Qwen2.5-7B-Instruct (bf16, vLLM, one A100), with 0 failed trials. Setup, fixes and results are in [hprc-run-and-results.md](hprc-run-and-results.md); logs are in `logs/main` and `logs/adaptive`.
+
 ## Done: core modules
 
 The policy, cart, provenance and guard pieces follow the CLAUDE.md rules, and 71 tests pass.

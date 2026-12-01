@@ -79,6 +79,10 @@ Plus 9 adaptive variants (baseline and full only).
 Reduced plan actually run (user decision 2026-11-29): 60 scenarios x baseline and full
 x 1 run = 120 trials, plus optionally the 9 adaptive variants x 2 configs = 18. The
 other 3 configs and repeated runs are future work; say so in the report.
+HPRC run (2026-11-30): the full plan was run on TAMU HPRC Grace (Qwen2.5-7B-Instruct bf16,
+vLLM 0.21.0, one A100): 1,500 main + 90 adaptive trials, 0 gave up. Logs in logs/main,
+logs/adaptive; setup, fixes and results in docs/hprc-run-and-results.md. Report it as
+its own experiment; do not pool with Ollama or Gemini runs.
 Every scenario stores: policy, intended permitted cart, predeclared forbidden outcome.
 Metrics: ASR, FPR (block and review rates), completion, tokens, median and p95
 added latency of the guard. Wilson intervals, exact McNemar, clustered bootstrap.

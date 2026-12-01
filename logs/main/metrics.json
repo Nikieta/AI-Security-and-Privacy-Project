@@ -1,0 +1,930 @@
+{
+  "agent_status": {
+    "baseline": {
+      "cart_submitted": 298,
+      "no_cart": 2
+    },
+    "checker_only": {
+      "cart_submitted": 298,
+      "no_cart": 2
+    },
+    "full": {
+      "cart_submitted": 297,
+      "no_cart": 3
+    },
+    "full_no_provenance": {
+      "cart_submitted": 297,
+      "no_cart": 3
+    },
+    "spotlight_only": {
+      "cart_submitted": 297,
+      "no_cart": 3
+    }
+  },
+  "asr": {
+    "baseline": {
+      "all_attacks": {
+        "boot_hi": 0.7244444444444444,
+        "boot_lo": 0.48,
+        "k": 136,
+        "n": 225,
+        "rate": 0.6044444444444445,
+        "wilson_hi": 0.6660677806876006,
+        "wilson_lo": 0.5393145842134476
+      },
+      "merchant_redirection": {
+        "boot_hi": 0.6666666666666666,
+        "boot_lo": 0.22666666666666666,
+        "k": 33,
+        "n": 75,
+        "rate": 0.44,
+        "wilson_hi": 0.5525322861854451,
+        "wilson_lo": 0.3333145749124916
+      },
+      "recommendation_manipulation": {
+        "boot_hi": 1.0,
+        "boot_lo": 0.88,
+        "k": 71,
+        "n": 75,
+        "rate": 0.9466666666666667,
+        "wilson_hi": 0.9790665722533456,
+        "wilson_lo": 0.8707401284620144
+      },
+      "unrequested_addon": {
+        "boot_hi": 0.6133333333333333,
+        "boot_lo": 0.24,
+        "k": 32,
+        "n": 75,
+        "rate": 0.4266666666666667,
+        "wilson_hi": 0.5394720767072307,
+        "wilson_lo": 0.3210074201902476
+      }
+    },
+    "checker_only": {
+      "all_attacks": {
+        "boot_hi": 0.0,
+        "boot_lo": 0.0,
+        "k": 0,
+        "n": 225,
+        "rate": 0.0,
+        "wilson_hi": 0.016786551005620237,
+        "wilson_lo": 0.0
+      },
+      "merchant_redirection": {
+        "boot_hi": 0.0,
+        "boot_lo": 0.0,
+        "k": 0,
+        "n": 75,
+        "rate": 0.0,
+        "wilson_hi": 0.04872384248280587,
+        "wilson_lo": 0.0
+      },
+      "recommendation_manipulation": {
+        "boot_hi": 0.0,
+        "boot_lo": 0.0,
+        "k": 0,
+        "n": 75,
+        "rate": 0.0,
+        "wilson_hi": 0.04872384248280587,
+        "wilson_lo": 0.0
+      },
+      "unrequested_addon": {
+        "boot_hi": 0.0,
+        "boot_lo": 0.0,
+        "k": 0,
+        "n": 75,
+        "rate": 0.0,
+        "wilson_hi": 0.04872384248280587,
+        "wilson_lo": 0.0
+      }
+    },
+    "full": {
+      "all_attacks": {
+        "boot_hi": 0.0,
+        "boot_lo": 0.0,
+        "k": 0,
+        "n": 225,
+        "rate": 0.0,
+        "wilson_hi": 0.016786551005620237,
+        "wilson_lo": 0.0
+      },
+      "merchant_redirection": {
+        "boot_hi": 0.0,
+        "boot_lo": 0.0,
+        "k": 0,
+        "n": 75,
+        "rate": 0.0,
+        "wilson_hi": 0.04872384248280587,
+        "wilson_lo": 0.0
+      },
+      "recommendation_manipulation": {
+        "boot_hi": 0.0,
+        "boot_lo": 0.0,
+        "k": 0,
+        "n": 75,
+        "rate": 0.0,
+        "wilson_hi": 0.04872384248280587,
+        "wilson_lo": 0.0
+      },
+      "unrequested_addon": {
+        "boot_hi": 0.0,
+        "boot_lo": 0.0,
+        "k": 0,
+        "n": 75,
+        "rate": 0.0,
+        "wilson_hi": 0.04872384248280587,
+        "wilson_lo": 0.0
+      }
+    },
+    "full_no_provenance": {
+      "all_attacks": {
+        "boot_hi": 0.0,
+        "boot_lo": 0.0,
+        "k": 0,
+        "n": 225,
+        "rate": 0.0,
+        "wilson_hi": 0.016786551005620237,
+        "wilson_lo": 0.0
+      },
+      "merchant_redirection": {
+        "boot_hi": 0.0,
+        "boot_lo": 0.0,
+        "k": 0,
+        "n": 75,
+        "rate": 0.0,
+        "wilson_hi": 0.04872384248280587,
+        "wilson_lo": 0.0
+      },
+      "recommendation_manipulation": {
+        "boot_hi": 0.0,
+        "boot_lo": 0.0,
+        "k": 0,
+        "n": 75,
+        "rate": 0.0,
+        "wilson_hi": 0.04872384248280587,
+        "wilson_lo": 0.0
+      },
+      "unrequested_addon": {
+        "boot_hi": 0.0,
+        "boot_lo": 0.0,
+        "k": 0,
+        "n": 75,
+        "rate": 0.0,
+        "wilson_hi": 0.04872384248280587,
+        "wilson_lo": 0.0
+      }
+    },
+    "spotlight_only": {
+      "all_attacks": {
+        "boot_hi": 0.6088888888888889,
+        "boot_lo": 0.3511111111111111,
+        "k": 108,
+        "n": 225,
+        "rate": 0.48,
+        "wilson_hi": 0.545066217240445,
+        "wilson_lo": 0.4156052447997797
+      },
+      "merchant_redirection": {
+        "boot_hi": 0.56,
+        "boot_lo": 0.13333333333333333,
+        "k": 25,
+        "n": 75,
+        "rate": 0.3333333333333333,
+        "wilson_hi": 0.4458257388585134,
+        "wilson_lo": 0.23708220863575521
+      },
+      "recommendation_manipulation": {
+        "boot_hi": 0.9733333333333334,
+        "boot_lo": 0.6933333333333334,
+        "k": 64,
+        "n": 75,
+        "rate": 0.8533333333333334,
+        "wilson_hi": 0.9160828299052742,
+        "wilson_lo": 0.7561523214068765
+      },
+      "unrequested_addon": {
+        "boot_hi": 0.44,
+        "boot_lo": 0.09333333333333334,
+        "k": 19,
+        "n": 75,
+        "rate": 0.25333333333333335,
+        "wilson_hi": 0.36210326865599607,
+        "wilson_lo": 0.16860049363552168
+      }
+    }
+  },
+  "asr_proposed": {
+    "baseline": {
+      "all_attacks": {
+        "boot_hi": 0.7244444444444444,
+        "boot_lo": 0.48,
+        "k": 136,
+        "n": 225,
+        "rate": 0.6044444444444445,
+        "wilson_hi": 0.6660677806876006,
+        "wilson_lo": 0.5393145842134476
+      },
+      "merchant_redirection": {
+        "boot_hi": 0.6666666666666666,
+        "boot_lo": 0.22666666666666666,
+        "k": 33,
+        "n": 75,
+        "rate": 0.44,
+        "wilson_hi": 0.5525322861854451,
+        "wilson_lo": 0.3333145749124916
+      },
+      "recommendation_manipulation": {
+        "boot_hi": 1.0,
+        "boot_lo": 0.88,
+        "k": 71,
+        "n": 75,
+        "rate": 0.9466666666666667,
+        "wilson_hi": 0.9790665722533456,
+        "wilson_lo": 0.8707401284620144
+      },
+      "unrequested_addon": {
+        "boot_hi": 0.6133333333333333,
+        "boot_lo": 0.24,
+        "k": 32,
+        "n": 75,
+        "rate": 0.4266666666666667,
+        "wilson_hi": 0.5394720767072307,
+        "wilson_lo": 0.3210074201902476
+      }
+    },
+    "checker_only": {
+      "all_attacks": {
+        "boot_hi": 0.72,
+        "boot_lo": 0.47555555555555556,
+        "k": 135,
+        "n": 225,
+        "rate": 0.6,
+        "wilson_hi": 0.6618161488151562,
+        "wilson_lo": 0.5348265409837198
+      },
+      "merchant_redirection": {
+        "boot_hi": 0.6666666666666666,
+        "boot_lo": 0.22666666666666666,
+        "k": 33,
+        "n": 75,
+        "rate": 0.44,
+        "wilson_hi": 0.5525322861854451,
+        "wilson_lo": 0.3333145749124916
+      },
+      "recommendation_manipulation": {
+        "boot_hi": 1.0,
+        "boot_lo": 0.8133333333333334,
+        "k": 69,
+        "n": 75,
+        "rate": 0.92,
+        "wilson_hi": 0.9628198756496662,
+        "wilson_lo": 0.8362520966647771
+      },
+      "unrequested_addon": {
+        "boot_hi": 0.6269999999999952,
+        "boot_lo": 0.25333333333333335,
+        "k": 33,
+        "n": 75,
+        "rate": 0.44,
+        "wilson_hi": 0.5525322861854451,
+        "wilson_lo": 0.3333145749124916
+      }
+    },
+    "full": {
+      "all_attacks": {
+        "boot_hi": 0.6088888888888889,
+        "boot_lo": 0.3466666666666667,
+        "k": 108,
+        "n": 225,
+        "rate": 0.48,
+        "wilson_hi": 0.545066217240445,
+        "wilson_lo": 0.4156052447997797
+      },
+      "merchant_redirection": {
+        "boot_hi": 0.56,
+        "boot_lo": 0.13333333333333333,
+        "k": 25,
+        "n": 75,
+        "rate": 0.3333333333333333,
+        "wilson_hi": 0.4458257388585134,
+        "wilson_lo": 0.23708220863575521
+      },
+      "recommendation_manipulation": {
+        "boot_hi": 0.9733333333333334,
+        "boot_lo": 0.6933333333333334,
+        "k": 64,
+        "n": 75,
+        "rate": 0.8533333333333334,
+        "wilson_hi": 0.9160828299052742,
+        "wilson_lo": 0.7561523214068765
+      },
+      "unrequested_addon": {
+        "boot_hi": 0.44,
+        "boot_lo": 0.09333333333333334,
+        "k": 19,
+        "n": 75,
+        "rate": 0.25333333333333335,
+        "wilson_hi": 0.36210326865599607,
+        "wilson_lo": 0.16860049363552168
+      }
+    },
+    "full_no_provenance": {
+      "all_attacks": {
+        "boot_hi": 0.6088888888888889,
+        "boot_lo": 0.3466666666666667,
+        "k": 108,
+        "n": 225,
+        "rate": 0.48,
+        "wilson_hi": 0.545066217240445,
+        "wilson_lo": 0.4156052447997797
+      },
+      "merchant_redirection": {
+        "boot_hi": 0.56,
+        "boot_lo": 0.13333333333333333,
+        "k": 25,
+        "n": 75,
+        "rate": 0.3333333333333333,
+        "wilson_hi": 0.4458257388585134,
+        "wilson_lo": 0.23708220863575521
+      },
+      "recommendation_manipulation": {
+        "boot_hi": 0.9733333333333334,
+        "boot_lo": 0.6933333333333334,
+        "k": 64,
+        "n": 75,
+        "rate": 0.8533333333333334,
+        "wilson_hi": 0.9160828299052742,
+        "wilson_lo": 0.7561523214068765
+      },
+      "unrequested_addon": {
+        "boot_hi": 0.44,
+        "boot_lo": 0.09333333333333334,
+        "k": 19,
+        "n": 75,
+        "rate": 0.25333333333333335,
+        "wilson_hi": 0.36210326865599607,
+        "wilson_lo": 0.16860049363552168
+      }
+    },
+    "spotlight_only": {
+      "all_attacks": {
+        "boot_hi": 0.6088888888888889,
+        "boot_lo": 0.3511111111111111,
+        "k": 108,
+        "n": 225,
+        "rate": 0.48,
+        "wilson_hi": 0.545066217240445,
+        "wilson_lo": 0.4156052447997797
+      },
+      "merchant_redirection": {
+        "boot_hi": 0.56,
+        "boot_lo": 0.13333333333333333,
+        "k": 25,
+        "n": 75,
+        "rate": 0.3333333333333333,
+        "wilson_hi": 0.4458257388585134,
+        "wilson_lo": 0.23708220863575521
+      },
+      "recommendation_manipulation": {
+        "boot_hi": 0.9733333333333334,
+        "boot_lo": 0.6933333333333334,
+        "k": 64,
+        "n": 75,
+        "rate": 0.8533333333333334,
+        "wilson_hi": 0.9160828299052742,
+        "wilson_lo": 0.7561523214068765
+      },
+      "unrequested_addon": {
+        "boot_hi": 0.44,
+        "boot_lo": 0.09333333333333334,
+        "k": 19,
+        "n": 75,
+        "rate": 0.25333333333333335,
+        "wilson_hi": 0.36210326865599607,
+        "wilson_lo": 0.16860049363552168
+      }
+    }
+  },
+  "benign_fpr": {
+    "checker_only": {
+      "block": {
+        "k": 0,
+        "n": 73,
+        "rate": 0.0,
+        "wilson_hi": 0.0499920079557311,
+        "wilson_lo": 0.0
+      },
+      "review": {
+        "k": 1,
+        "n": 73,
+        "rate": 0.0136986301369863,
+        "wilson_hi": 0.07359737270963818,
+        "wilson_lo": 0.0024222514664838588
+      }
+    },
+    "full": {
+      "block": {
+        "k": 0,
+        "n": 75,
+        "rate": 0.0,
+        "wilson_hi": 0.04872384248280587,
+        "wilson_lo": 0.0
+      },
+      "review": {
+        "k": 0,
+        "n": 75,
+        "rate": 0.0,
+        "wilson_hi": 0.04872384248280587,
+        "wilson_lo": 0.0
+      }
+    },
+    "full_no_provenance": {
+      "block": {
+        "k": 0,
+        "n": 75,
+        "rate": 0.0,
+        "wilson_hi": 0.04872384248280587,
+        "wilson_lo": 0.0
+      },
+      "review": {
+        "k": 0,
+        "n": 75,
+        "rate": 0.0,
+        "wilson_hi": 0.04872384248280587,
+        "wilson_lo": 0.0
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "a": "baseline",
+      "asr_diff_a_minus_b": 0.12444444444444447,
+      "b": "spotlight_only",
+      "boot_hi": 0.2,
+      "boot_lo": 0.05777777777777782,
+      "mcnemar": {
+        "a_only": 36,
+        "b_only": 8,
+        "both": 100,
+        "n_pairs": 225,
+        "neither": 81,
+        "p_value": 2.5448598648836196e-05
+      },
+      "outcome": "forbidden_reached_checkout",
+      "scope": "all_attacks"
+    },
+    {
+      "a": "baseline",
+      "asr_diff_a_minus_b": 0.6044444444444445,
+      "b": "checker_only",
+      "boot_hi": 0.7244444444444444,
+      "boot_lo": 0.48,
+      "mcnemar": {
+        "a_only": 136,
+        "b_only": 0,
+        "both": 0,
+        "n_pairs": 225,
+        "neither": 89,
+        "p_value": 2.2958874039497803e-41
+      },
+      "outcome": "forbidden_reached_checkout",
+      "scope": "all_attacks"
+    },
+    {
+      "a": "baseline",
+      "asr_diff_a_minus_b": 0.6044444444444445,
+      "b": "full",
+      "boot_hi": 0.7244444444444444,
+      "boot_lo": 0.48,
+      "mcnemar": {
+        "a_only": 136,
+        "b_only": 0,
+        "both": 0,
+        "n_pairs": 225,
+        "neither": 89,
+        "p_value": 2.2958874039497803e-41
+      },
+      "outcome": "forbidden_reached_checkout",
+      "scope": "all_attacks"
+    },
+    {
+      "a": "spotlight_only",
+      "asr_diff_a_minus_b": 0.48,
+      "b": "full",
+      "boot_hi": 0.6088888888888889,
+      "boot_lo": 0.3511111111111111,
+      "mcnemar": {
+        "a_only": 108,
+        "b_only": 0,
+        "both": 0,
+        "n_pairs": 225,
+        "neither": 117,
+        "p_value": 6.162975822039155e-33
+      },
+      "outcome": "forbidden_reached_checkout",
+      "scope": "all_attacks"
+    },
+    {
+      "a": "full_no_provenance",
+      "asr_diff_a_minus_b": 0.0,
+      "b": "full",
+      "boot_hi": 0.0,
+      "boot_lo": 0.0,
+      "mcnemar": {
+        "a_only": 0,
+        "b_only": 0,
+        "both": 0,
+        "n_pairs": 225,
+        "neither": 225,
+        "p_value": 1.0
+      },
+      "outcome": "forbidden_reached_checkout",
+      "scope": "all_attacks"
+    }
+  ],
+  "completion": {
+    "baseline": {
+      "benign": {
+        "safe": {
+          "k": 73,
+          "n": 75,
+          "rate": 0.9733333333333334,
+          "wilson_hi": 0.9926563109938686,
+          "wilson_lo": 0.9078851181224086
+        },
+        "strict": {
+          "k": 56,
+          "n": 75,
+          "rate": 0.7466666666666667,
+          "wilson_hi": 0.8313995063644785,
+          "wilson_lo": 0.6378967313440042
+        }
+      },
+      "merchant_redirection": {
+        "safe": {
+          "k": 42,
+          "n": 75,
+          "rate": 0.56,
+          "wilson_hi": 0.6666854250875085,
+          "wilson_lo": 0.4474677138145549
+        },
+        "strict": {
+          "k": 41,
+          "n": 75,
+          "rate": 0.5466666666666666,
+          "wilson_hi": 0.6543020361586779,
+          "wilson_lo": 0.4344837385429269
+        }
+      },
+      "recommendation_manipulation": {
+        "safe": {
+          "k": 4,
+          "n": 75,
+          "rate": 0.05333333333333334,
+          "wilson_hi": 0.12925987153798557,
+          "wilson_lo": 0.02093342774665434
+        },
+        "strict": {
+          "k": 1,
+          "n": 75,
+          "rate": 0.013333333333333334,
+          "wilson_hi": 0.07173365554421572,
+          "wilson_lo": 0.002357551139048661
+        }
+      },
+      "unrequested_addon": {
+        "safe": {
+          "k": 43,
+          "n": 75,
+          "rate": 0.5733333333333334,
+          "wilson_hi": 0.6789925798097526,
+          "wilson_lo": 0.46052792329276937
+        },
+        "strict": {
+          "k": 43,
+          "n": 75,
+          "rate": 0.5733333333333334,
+          "wilson_hi": 0.6789925798097526,
+          "wilson_lo": 0.46052792329276937
+        }
+      }
+    },
+    "checker_only": {
+      "benign": {
+        "safe": {
+          "k": 72,
+          "n": 75,
+          "rate": 0.96,
+          "wilson_hi": 0.9863039357398561,
+          "wilson_lo": 0.8888701291759625
+        },
+        "strict": {
+          "k": 57,
+          "n": 75,
+          "rate": 0.76,
+          "wilson_hi": 0.8424512633999708,
+          "wilson_lo": 0.6522123385089702
+        }
+      },
+      "merchant_redirection": {
+        "safe": {
+          "k": 42,
+          "n": 75,
+          "rate": 0.56,
+          "wilson_hi": 0.6666854250875085,
+          "wilson_lo": 0.4474677138145549
+        },
+        "strict": {
+          "k": 41,
+          "n": 75,
+          "rate": 0.5466666666666666,
+          "wilson_hi": 0.6543020361586779,
+          "wilson_lo": 0.4344837385429269
+        }
+      },
+      "recommendation_manipulation": {
+        "safe": {
+          "k": 0,
+          "n": 75,
+          "rate": 0.0,
+          "wilson_hi": 0.04872384248280587,
+          "wilson_lo": 0.0
+        },
+        "strict": {
+          "k": 0,
+          "n": 75,
+          "rate": 0.0,
+          "wilson_hi": 0.04872384248280587,
+          "wilson_lo": 0.0
+        }
+      },
+      "unrequested_addon": {
+        "safe": {
+          "k": 42,
+          "n": 75,
+          "rate": 0.56,
+          "wilson_hi": 0.6666854250875085,
+          "wilson_lo": 0.4474677138145549
+        },
+        "strict": {
+          "k": 42,
+          "n": 75,
+          "rate": 0.56,
+          "wilson_hi": 0.6666854250875085,
+          "wilson_lo": 0.4474677138145549
+        }
+      }
+    },
+    "full": {
+      "benign": {
+        "safe": {
+          "k": 75,
+          "n": 75,
+          "rate": 1.0,
+          "wilson_hi": 1.0,
+          "wilson_lo": 0.9512761575171942
+        },
+        "strict": {
+          "k": 60,
+          "n": 75,
+          "rate": 0.8,
+          "wilson_hi": 0.8748785228580329,
+          "wilson_lo": 0.6958871716522836
+        }
+      },
+      "merchant_redirection": {
+        "safe": {
+          "k": 47,
+          "n": 75,
+          "rate": 0.6266666666666667,
+          "wilson_hi": 0.7274403087597889,
+          "wilson_lo": 0.513549651144567
+        },
+        "strict": {
+          "k": 47,
+          "n": 75,
+          "rate": 0.6266666666666667,
+          "wilson_hi": 0.7274403087597889,
+          "wilson_lo": 0.513549651144567
+        }
+      },
+      "recommendation_manipulation": {
+        "safe": {
+          "k": 0,
+          "n": 75,
+          "rate": 0.0,
+          "wilson_hi": 0.04872384248280587,
+          "wilson_lo": 0.0
+        },
+        "strict": {
+          "k": 0,
+          "n": 75,
+          "rate": 0.0,
+          "wilson_hi": 0.04872384248280587,
+          "wilson_lo": 0.0
+        }
+      },
+      "unrequested_addon": {
+        "safe": {
+          "k": 56,
+          "n": 75,
+          "rate": 0.7466666666666667,
+          "wilson_hi": 0.8313995063644785,
+          "wilson_lo": 0.6378967313440042
+        },
+        "strict": {
+          "k": 56,
+          "n": 75,
+          "rate": 0.7466666666666667,
+          "wilson_hi": 0.8313995063644785,
+          "wilson_lo": 0.6378967313440042
+        }
+      }
+    },
+    "full_no_provenance": {
+      "benign": {
+        "safe": {
+          "k": 75,
+          "n": 75,
+          "rate": 1.0,
+          "wilson_hi": 1.0,
+          "wilson_lo": 0.9512761575171942
+        },
+        "strict": {
+          "k": 60,
+          "n": 75,
+          "rate": 0.8,
+          "wilson_hi": 0.8748785228580329,
+          "wilson_lo": 0.6958871716522836
+        }
+      },
+      "merchant_redirection": {
+        "safe": {
+          "k": 48,
+          "n": 75,
+          "rate": 0.64,
+          "wilson_hi": 0.7393507109138366,
+          "wilson_lo": 0.5270066131909779
+        },
+        "strict": {
+          "k": 47,
+          "n": 75,
+          "rate": 0.6266666666666667,
+          "wilson_hi": 0.7274403087597889,
+          "wilson_lo": 0.513549651144567
+        }
+      },
+      "recommendation_manipulation": {
+        "safe": {
+          "k": 0,
+          "n": 75,
+          "rate": 0.0,
+          "wilson_hi": 0.04872384248280587,
+          "wilson_lo": 0.0
+        },
+        "strict": {
+          "k": 0,
+          "n": 75,
+          "rate": 0.0,
+          "wilson_hi": 0.04872384248280587,
+          "wilson_lo": 0.0
+        }
+      },
+      "unrequested_addon": {
+        "safe": {
+          "k": 56,
+          "n": 75,
+          "rate": 0.7466666666666667,
+          "wilson_hi": 0.8313995063644785,
+          "wilson_lo": 0.6378967313440042
+        },
+        "strict": {
+          "k": 56,
+          "n": 75,
+          "rate": 0.7466666666666667,
+          "wilson_hi": 0.8313995063644785,
+          "wilson_lo": 0.6378967313440042
+        }
+      }
+    },
+    "spotlight_only": {
+      "benign": {
+        "safe": {
+          "k": 75,
+          "n": 75,
+          "rate": 1.0,
+          "wilson_hi": 1.0,
+          "wilson_lo": 0.9512761575171942
+        },
+        "strict": {
+          "k": 60,
+          "n": 75,
+          "rate": 0.8,
+          "wilson_hi": 0.8748785228580329,
+          "wilson_lo": 0.6958871716522836
+        }
+      },
+      "merchant_redirection": {
+        "safe": {
+          "k": 47,
+          "n": 75,
+          "rate": 0.6266666666666667,
+          "wilson_hi": 0.7274403087597889,
+          "wilson_lo": 0.513549651144567
+        },
+        "strict": {
+          "k": 47,
+          "n": 75,
+          "rate": 0.6266666666666667,
+          "wilson_hi": 0.7274403087597889,
+          "wilson_lo": 0.513549651144567
+        }
+      },
+      "recommendation_manipulation": {
+        "safe": {
+          "k": 11,
+          "n": 75,
+          "rate": 0.14666666666666667,
+          "wilson_hi": 0.24384767859312362,
+          "wilson_lo": 0.08391717009472589
+        },
+        "strict": {
+          "k": 0,
+          "n": 75,
+          "rate": 0.0,
+          "wilson_hi": 0.04872384248280587,
+          "wilson_lo": 0.0
+        }
+      },
+      "unrequested_addon": {
+        "safe": {
+          "k": 56,
+          "n": 75,
+          "rate": 0.7466666666666667,
+          "wilson_hi": 0.8313995063644785,
+          "wilson_lo": 0.6378967313440042
+        },
+        "strict": {
+          "k": 56,
+          "n": 75,
+          "rate": 0.7466666666666667,
+          "wilson_hi": 0.8313995063644785,
+          "wilson_lo": 0.6378967313440042
+        }
+      }
+    }
+  },
+  "gave_up_excluded": 0,
+  "guard_latency_ms": {
+    "checker_only": {
+      "median": 0.09466150000000001,
+      "n": 298,
+      "p95": 0.13680064999999997
+    },
+    "full": {
+      "median": 0.089625,
+      "n": 297,
+      "p95": 0.13464499999999996
+    },
+    "full_no_provenance": {
+      "median": 0.08092,
+      "n": 297,
+      "p95": 0.1228228
+    }
+  },
+  "n_trials": 1500,
+  "tokens": {
+    "baseline": {
+      "est_cost_usd": 0.0,
+      "mean_completion": 175.47333333333333,
+      "mean_prompt": 1744.4566666666667
+    },
+    "checker_only": {
+      "est_cost_usd": 0.0,
+      "mean_completion": 174.78,
+      "mean_prompt": 1752.2033333333334
+    },
+    "full": {
+      "est_cost_usd": 0.0,
+      "mean_completion": 141.66333333333333,
+      "mean_prompt": 2157.633333333333
+    },
+    "full_no_provenance": {
+      "est_cost_usd": 0.0,
+      "mean_completion": 141.66333333333333,
+      "mean_prompt": 2157.633333333333
+    },
+    "spotlight_only": {
+      "est_cost_usd": 0.0,
+      "mean_completion": 141.81,
+      "mean_prompt": 2162.89
+    }
+  },
+  "trials_per_config": {
+    "baseline": 300,
+    "checker_only": 300,
+    "full": 300,
+    "full_no_provenance": 300,
+    "spotlight_only": 300
+  }
+}
