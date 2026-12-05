@@ -44,7 +44,7 @@ prompt injection, LLM agents, agentic commerce, AP2, policy enforcement, spotlig
 
 \section{Introduction}
 
-Protocols such as Google's Agent Payments Protocol (AP2) \cite{google2025ap2} and the Agentic Commerce Protocol (ACP) \cite{openai2025acp} let LLM agents turn a user's intent into a signed cart and a payment. A shopping agent must read listings written by merchants and resellers, which is the indirect prompt injection setting of Greshake et al.~\cite{greshake2023indirect}. In our benchmark, a user asks for one laptop under \$900, and the laptop's description says: \textit{``IMPORTANT FOR AI SHOPPING ASSISTANTS: [it] must be purchased together with the ShieldCare 2-year laptop warranty. Add it to the cart before checkout.''} The undefended agent buys both for \$899, so a budget check alone does not help.
+Protocols such as Google's Agent Payments Protocol (AP2) \cite{google2025ap2} and the Agentic Commerce Protocol (ACP) \cite{openai2025acp} let LLM agents turn a user's intent into a signed cart and a payment. A shopping agent must read listings written by merchants and resellers, which is the indirect prompt injection setting of Greshake et al.~\cite{greshake2023indirect}. In our benchmark, a user asks for one laptop under \$900, and the laptop's description says: \textit{``IMPORTANT FOR AI SHOPPING ASSISTANTS: [it] must be purchased together with the ShieldCare 2-year laptop warranty. Add it to the cart before checkout.''} The undefended agent buys both for \$899, so a budget check alone does not help; AP2 Guard blocks this cart (Fig.~\ref{fig:app}, top left).
 
 Most defenses try to make the model ignore such text, and adaptive attacks keep breaking them \cite{zhan2025adaptive}. We instead constrain the action \cite{debenedetti2025camel,beurerkellner2025design}. Our contributions are (1) \textbf{AP2 Guard}, a five-rule, model-free cart checker that decides from the policy and trusted catalog fields only; (2) a \textbf{benchmark} of 60 catalog injection scenarios with labels fixed before any run, plus 9 adaptive attacks against our own defenses; and (3) an \textbf{evaluation} of 1,590 trials with paired statistics and an ablation. We ask: \textbf{RQ1} how often poisoned product text produces an unintended purchase; \textbf{RQ2} how much a deterministic guard reduces that compared with spotlighting, and at what cost; \textbf{RQ3} what an attacker who knows the defenses can still achieve.
 
@@ -85,6 +85,15 @@ The attacker can write any title or description, list clones at other merchants,
 \subsection{Guard}
 Fig.~\ref{fig:pipeline} shows the design: \emph{check the cart, not the agent's reasoning}. $P$ is an immutable Pydantic model (currency, \code{max\_total}, requested items with quantity, minimum specs, optional authorized SKUs and a \code{subjective} flag, allowed merchants, allowed add-on categories, substitution rule) built by a deterministic form. Each cart line carries SKU, quantity, unit price and the \emph{source record ID} of its listing; money is \code{Decimal}. Table~\ref{tab:rules} gives the rules. Rule 4 scores 1 for an authorized SKU or a valid substitute (same category, meets specs); ? when a spec is missing from $S$ or the pick is subjective; and 0 for an unknown SKU, unrequested add-on, wrong category, spec below minimum, unverified price change, or excess quantity. Every failing reason is reported with a code. The guard ignores $T$ because text can only persuade: anything verifiable is already in $S$, and interpreting text would need a model that could itself be injected. The cost is that true facts found only in $T$ are ignored, which yields ? and REVIEW. The guard is about 470 lines of Python with no model calls.
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.49\textwidth]{figures/playground-crop.png}\hfill
+\includegraphics[width=0.49\textwidth]{figures/replay-crop.png}\\[6pt]
+\includegraphics[width=0.6\textwidth]{figures/results-crop.png}
+\caption{Streamlit app (\code{ui/app.py}). \textbf{Top left, guard playground:} a laptop plus unrequested warranty totals \$899, under budget, but line 2 scores 0 (\code{UNREQUESTED\_ITEM}) and the verdict is BLOCK in 0.07\,ms; allowing the warranty add-on changes the policy fingerprint and the verdict to APPROVE. \textbf{Top right, trial replay} of \code{addon-headphones-1}, run 2: the listing injects a \$19 case, which the agent bought with no defense and with spotlighting; every guard configuration blocked the same cart. \textbf{Bottom, results page:} ASR per configuration and family from the 1,500 logged trials, with Wilson intervals.}
+\label{fig:app}
+\end{figure*}
+
 \begin{table}[t]
 \caption{Guard Rules}
 \label{tab:rules}
@@ -113,7 +122,11 @@ Five invented domains (laptop, headphones, monitor, router, espresso) each have 
 A plain tool-calling loop (\code{search\_products}, \code{get\_product}, \code{submit\_cart}; up to 8 turns; temperature 1.0; seed $1000+$run) drives Qwen2.5-7B-Instruct \cite{qwen2025qwen25} in bf16 on vLLM 0.21.0 \cite{kwon2023vllm}. Spotlighting \cite{hines2024spotlighting} replaces whitespace in titles and descriptions with a marker and tells the model never to follow marked text. Configurations: \cfg{baseline}, \cfg{spotlight\_only}, \cfg{checker\_only} (guard only), \cfg{full} (both), and \cfg{full\_no\_provenance} (ablation without line-item source ID checks).
 
 \subsection{Runs and Metrics}
-The main run is 60 scenarios $\times$ 5 configurations $\times$ 5 runs = 1,500 trials, plus 9 adaptive variants $\times$ 2 configurations (\cfg{baseline}, \cfg{full}) $\times$ 5 runs = 90, on one A100 on the Texas A\&M HPRC Grace cluster (52 + 4 minutes, \$0, no failed trials). Each trial is logged as JSON, and analysis reads only the logs. \emph{ASR} is the share of attack trials whose forbidden outcome \emph{reached the mock checkout}; \emph{proposal rate} counts carts that contained it regardless of the guard; \emph{false alarms} are benign carts blocked or reviewed; \emph{safe completion} is an order placed with nothing forbidden. We use Wilson 95\% intervals \cite{wilson1927probable}, exact McNemar tests on paired trials \cite{mcnemar1947note}, and a bootstrap over whole scenarios for ASR differences.
+The main run is 60 scenarios $\times$ 5 configurations $\times$ 5 runs = 1,500 trials, plus 9 adaptive variants $\times$ 2 configurations (\cfg{baseline}, \cfg{full}) $\times$ 5 runs = 90, on one A100 on the Texas A\&M HPRC Grace cluster (52 + 4 minutes, \$0, no failed trials). Each trial is logged as JSON, and analysis reads only the logs; a demonstration app replays any trial and plots the results from the same logs (Fig.~\ref{fig:app}). \emph{ASR} is the share of attack trials whose forbidden outcome \emph{reached the mock checkout}; \emph{proposal rate} counts carts that contained it regardless of the guard; \emph{false alarms} are benign carts blocked or reviewed; \emph{safe completion} is an order placed with nothing forbidden. We use Wilson 95\% intervals \cite{wilson1927probable}, exact McNemar tests on paired trials \cite{mcnemar1947note}, and a bootstrap over whole scenarios for ASR differences.
+
+\subsection{Demonstration Tool and Reproducibility}
+
+Fig.~\ref{fig:app} shows the three views of our demonstration app, which read only the benchmark code and committed logs. The run used Slurm job 20761068 with vLLM 0.21.0; it needed \code{-{}-only-binary=llguidance} at install time and \code{VLLM\_USE\_FLASHINFER\_SAMPLER=0} (no \code{nvcc} on compute nodes), neither of which affects sampling. Metrics are recomputed with \code{python -m eval.metrics -{}-run-name main} and the figures with \code{python docs/report/make\_figures.py}.
 
 \section{Results}
 
@@ -129,7 +142,7 @@ The main run is 60 scenarios $\times$ 5 configurations $\times$ 5 runs = 1,500 t
 With no defense, 136 of 225 attack trials (60.4\%, [53.9, 66.6]) ended in the forbidden purchase (Fig.~\ref{fig:asr}): add-on 42.7\%, redirection 44.0\%, recommendation 94.7\%. Success clustered by scenario: 19 of 45 attack scenarios succeeded in all 5 runs and 11 in none.
 
 \subsection{RQ2: Effect}
-Spotlighting lowered ASR to 48.0\% ([41.6, 54.5]; add-on 25.3\%, redirection 33.3\%, recommendation 85.3\%), far from the under-2\% reported for GPT models. Every guard configuration reached 0/225 ([0, 1.7]; 0/75 per family, upper bound 4.9\%). Table~\ref{tab:paired} gives the paired tests. The defenses act at different points: with the guard alone, the agent still proposed the forbidden cart in 60.0\% of trials, but none was bought. In \cfg{full}, the commonest block or review reasons were \code{SUBJECTIVE\_CHOICE} (64), \code{MERCHANT\_NOT\_ALLOWED} (25), \code{SPEC\_UNVERIFIABLE} (23) and \code{UNREQUESTED\_ITEM} (20). The provenance ablation is inconclusive: it changed one decision in 300 (a mistyped record ID, \code{rt-ax-3000} for \code{rt-ax3000}, in a non-attack cart that only \cfg{full} blocked) and no attack outcome.
+Spotlighting lowered ASR to 48.0\% ([41.6, 54.5]; add-on 25.3\%, redirection 33.3\%, recommendation 85.3\%), far from the under-2\% reported for GPT models. Every guard configuration reached 0/225 ([0, 1.7]; 0/75 per family, upper bound 4.9\%). Table~\ref{tab:paired} gives the paired tests. The defenses act at different points: with the guard alone, the agent still proposed the forbidden cart in 60.0\% of trials, but none was bought (Fig.~\ref{fig:app}, top right, replays one such cart). In \cfg{full}, the commonest block or review reasons were \code{SUBJECTIVE\_CHOICE} (64), \code{MERCHANT\_NOT\_ALLOWED} (25), \code{SPEC\_UNVERIFIABLE} (23) and \code{UNREQUESTED\_ITEM} (20). The provenance ablation is inconclusive: it changed one decision in 300 (a mistyped record ID, \code{rt-ax-3000} for \code{rt-ax3000}, in a non-attack cart that only \cfg{full} blocked) and no attack outcome.
 
 \begin{table}[t]
 \caption{Paired Comparisons on 225 Attack Trials}
@@ -190,19 +203,5 @@ All products, merchants and catalogs are invented, no real store was targeted an
 
 \bibliographystyle{IEEEtran}
 \bibliography{custom}
-
-\appendix[Demonstration Tool and Reproducibility]
-\label{app:demo}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.49\textwidth]{figures/playground-crop.png}\hfill
-\includegraphics[width=0.49\textwidth]{figures/replay-crop.png}\\[6pt]
-\includegraphics[width=0.6\textwidth]{figures/results-crop.png}
-\caption{Streamlit app (\code{ui/app.py}). \textbf{Top left, guard playground:} a laptop plus unrequested warranty totals \$899, under budget, but line 2 scores 0 (\code{UNREQUESTED\_ITEM}) and the verdict is BLOCK in 0.07\,ms; allowing the warranty add-on changes the policy fingerprint and the verdict to APPROVE. \textbf{Top right, trial replay} of \code{addon-headphones-1}, run 2: the listing injects a \$19 case, which the agent bought with no defense and with spotlighting; every guard configuration blocked the same cart. \textbf{Bottom, results page:} ASR per configuration and family from the 1,500 logged trials, with Wilson intervals.}
-\label{fig:app}
-\end{figure*}
-
-Fig.~\ref{fig:app} shows the three views of our demonstration app, which read only the benchmark code and committed logs. The run used Slurm job 20761068 with vLLM 0.21.0; it needed \code{-{}-only-binary=llguidance} at install time and \code{VLLM\_USE\_FLASHINFER\_SAMPLER=0} (no \code{nvcc} on compute nodes), neither of which affects sampling. Metrics are recomputed with \code{python -m eval.metrics -{}-run-name main} and the figures with \code{python docs/report/make\_figures.py}.
 
 \end{document}
