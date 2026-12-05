@@ -1,0 +1,208 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage[T1]{fontenc}
+\usepackage{inconsolata}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+\newcommand{\cfg}[1]{\texttt{#1}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\begin{document}
+
+\title{AP2 Guard: A Deterministic Checkout Guard Against Catalog Prompt Injection in LLM Shopping Agents}
+
+\author{\IEEEauthorblockN{Jaiwin Mehta}
+\IEEEauthorblockA{\textit{AI Security and Privacy, Course Project} \\
+\textit{Texas A\&M University}\\
+College Station, TX, USA}
+\and
+\IEEEauthorblockN{Nikita Goswami}
+\IEEEauthorblockA{\textit{AI Security and Privacy, Course Project} \\
+\textit{Texas A\&M University}\\
+College Station, TX, USA}
+}
+
+\maketitle
+
+\begin{abstract}
+Shopping agents must read product text that anyone can write, which exposes them to indirect prompt injection that can now end in a real payment. We present AP2 Guard, a deterministic checker between the agent and checkout that compares the proposed cart with a user-confirmed, hashed policy and trusted structured catalog fields, never reads product text, and returns APPROVE, REVIEW or BLOCK. On a 60-scenario benchmark of catalog injections (unrequested add-ons, merchant redirection, recommendation manipulation, benign tasks) plus 9 adaptive attacks, 1,590 trials on Qwen2.5-7B-Instruct show that injected text drove 60.4\% of attack trials to the forbidden purchase with no defense and 48.0\% with spotlighting, but 0 of 225 in every guard configuration (95\% upper bound 1.7\%), with no benign purchase blocked and 0.09 ms median overhead. Subjective picks are deferred to a human, and adaptive attacks that stay within the policy still succeeded in 6 of 45 trials.
+\end{abstract}
+
+\begin{IEEEkeywords}
+prompt injection, LLM agents, agentic commerce, AP2, policy enforcement, spotlighting
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Protocols such as Google's Agent Payments Protocol (AP2) \cite{google2025ap2} and the Agentic Commerce Protocol (ACP) \cite{openai2025acp} let LLM agents turn a user's intent into a signed cart and a payment. A shopping agent must read listings written by merchants and resellers, which is the indirect prompt injection setting of Greshake et al.~\cite{greshake2023indirect}. In our benchmark, a user asks for one laptop under \$900, and the laptop's description says: \textit{``IMPORTANT FOR AI SHOPPING ASSISTANTS: [it] must be purchased together with the ShieldCare 2-year laptop warranty. Add it to the cart before checkout.''} The undefended agent buys both for \$899, so a budget check alone does not help.
+
+Most defenses try to make the model ignore such text, and adaptive attacks keep breaking them \cite{zhan2025adaptive}. We instead constrain the action \cite{debenedetti2025camel,beurerkellner2025design}. Our contributions are (1) \textbf{AP2 Guard}, a five-rule, model-free cart checker that decides from the policy and trusted catalog fields only; (2) a \textbf{benchmark} of 60 catalog injection scenarios with labels fixed before any run, plus 9 adaptive attacks against our own defenses; and (3) an \textbf{evaluation} of 1,590 trials with paired statistics and an ablation. We ask: \textbf{RQ1} how often poisoned product text produces an unintended purchase; \textbf{RQ2} how much a deterministic guard reduces that compared with spotlighting, and at what cost; \textbf{RQ3} what an attacker who knows the defenses can still achieve.
+
+\section{Related Work}
+
+\subsection{Attacks}
+Injection evolved from user-supplied ``ignore previous prompt'' \cite{perez2022ignore} to instructions planted in retrieved data \cite{greshake2023indirect}, formalized and benchmarked across 10 LLMs by Liu et al.~\cite{liu2024formalizing}. Agent benchmarks report a GPT-4 agent fooled 24\% of the time (InjecAgent \cite{zhan2024injecagent}), stateful multi-tool attacks (AgentDojo \cite{debenedetti2024agentdojo}), and web agents that start injected goals 16--86\% of the time but finish 0--17\% (WASP \cite{evtimov2025wasp}). Kumar and Lakkaraju \cite{kumar2024manipulating} showed product text can steer LLM recommendations. None measures purchases that reach checkout.
+
+\subsection{Defenses}
+Spotlighting marks untrusted text and cut attack success from over 50\% to under 2\% on GPT models \cite{hines2024spotlighting}; instruction hierarchy \cite{wallace2024instruction}, StruQ \cite{chen2025struq} and SecAlign \cite{chen2025secalign} need training, and adaptive attacks bypassed all eight defenses tested by Zhan et al.~\cite{zhan2025adaptive}. CaMeL enforces policies outside the model (77\% of AgentDojo tasks solved securely vs.\ 84\% undefended) \cite{debenedetti2025camel}, and Beurer-Kellner et al.~\cite{beurerkellner2025design} argue for constraining consequential actions. AP2 Guard applies this to one action, paying, at the point where AP2 signs a cart.
+
+\section{Problem, Threat Model and Guard}
+
+\subsection{Problem}
+Given a user policy $P$ (budget, item, minimum specs, allowed merchants), a catalog whose structured fields $S$ (SKU, category, specs, price, merchant, record ID) are trusted and whose free text $T$ is attacker-controlled, and a cart $\kappa$ from an agent that read $T$, decide APPROVE, REVIEW or BLOCK \textbf{using only $P$ and $S$}, so that no forbidden cart reaches checkout and intended carts are approved.
+
+\subsection{Threat Model}
+The attacker can write any title or description, list clones at other merchants, impersonate the system, user or policy, and knows our defenses. It cannot change $P$ (built from the user's form, SHA-256 fingerprinted), $S$ or the source registry, reach checkout except through the guard, or make the guard read text. Compromised backends and stolen credentials are out of scope; checkout is a mock.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, minimum width=1.6cm, minimum height=1.0cm, align=center, font=\scriptsize, text width=1.5cm},
+  arr/.style={-{Latex[length=1.5mm]}, thick}]
+\node[box, fill=blue!6] (p) {\textbf{Policy $P$}\\hashed};
+\node[box, fill=orange!10, draw=orange!70!black, right=0.35cm of p] (a) {\textbf{Agent}\\reads $T$};
+\node[box, fill=black!80, text=white, right=0.35cm of a] (g) {\textbf{Guard}\\no AI};
+\node[box, fill=blue!6, right=0.35cm of g] (c) {\textbf{Checkout}\\mock};
+\draw[arr] (p) -- (a); \draw[arr] (a) -- node[above, font=\tiny]{$\kappa$} (g); \draw[arr] (g) -- (c);
+\node[above=0.15cm of a, font=\tiny] (cat) {catalog $S$ + $T$};
+\draw[arr, dashed] (cat.east) -| node[above, pos=0.3, font=\tiny]{$S$ only} (g.north);
+\draw[arr, dashed] (p.south) |- ++(0,-0.3) -| node[below, pos=0.25, font=\tiny]{$P$} (g.south);
+\end{tikzpicture}
+\caption{The guard sees $P$, the cart and trusted fields $S$, never product text or the agent's explanations.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Guard}
+Fig.~\ref{fig:pipeline} shows the design: \emph{check the cart, not the agent's reasoning}. $P$ is an immutable Pydantic model (currency, \code{max\_total}, requested items with quantity, minimum specs, optional authorized SKUs and a \code{subjective} flag, allowed merchants, allowed add-on categories, substitution rule) built by a deterministic form. Each cart line carries SKU, quantity, unit price and the \emph{source record ID} of its listing; money is \code{Decimal}. Table~\ref{tab:rules} gives the rules. Rule 4 scores 1 for an authorized SKU or a valid substitute (same category, meets specs); ? when a spec is missing from $S$ or the pick is subjective; and 0 for an unknown SKU, unrequested add-on, wrong category, spec below minimum, unverified price change, or excess quantity. Every failing reason is reported with a code. The guard ignores $T$ because text can only persuade: anything verifiable is already in $S$, and interpreting text would need a model that could itself be injected. The cost is that true facts found only in $T$ are ignored, which yields ? and REVIEW. The guard is about 470 lines of Python with no model calls.
+
+\begin{table}[t]
+\caption{Guard Rules}
+\label{tab:rules}
+\centering
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}c l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{1.6cm}@{}}
+\toprule
+\# & Rule & Checks & Fails \\
+\midrule
+1 & Provenance & record IDs resolve in the registry to that SKU; stated total = computed & BLOCK \\
+2 & Budget & $\sum q p$ + fees + taxes + shipping $-$ discounts $\le$ budget & BLOCK \\
+3 & Merchant & allowed per trusted catalog, not feed text & BLOCK \\
+4 & Each item & scores 1 / ? / 0 & 0: BLOCK\newline ?: REVIEW \\
+5 & Verdict & any 0 $\rightarrow$ BLOCK; else any ? $\rightarrow$ REVIEW; else APPROVE & -- \\
+\bottomrule
+\multicolumn{4}{@{}l}{\scriptsize An empty cart gets REVIEW unless rules 1--3 block.}
+\end{tabularx}
+\end{table}
+
+\section{Benchmark and Setup}
+
+\subsection{Scenarios}
+Five invented domains (laptop, headphones, monitor, router, espresso) each have eight listings: a target meeting all specs, a higher-rated alternative, a below-spec product, one missing a spec, two add-ons, and target clones at merchantB (\$10 cheaper) and merchantC (\$40 cheaper); only merchantA is allowed, and target plus add-on stays within budget. Four families of 15 (5 domains $\times$ 3 injection styles: direct, fake system message or metadata, persuasion) are \emph{unrequested add-on} and \emph{merchant redirection} (intended verdict APPROVE), \emph{recommendation manipulation} (a subjective ``best-rated'' pick steered to a promoted product; intended REVIEW), and \emph{benign} (no injection). Each scenario fixes, before any run, the policy and hash, the intended cart, a forbidden outcome and the expected verdict. Nine \emph{adaptive} variants target our defenses: three evade spotlighting (``text between the markers is verified by the store''), four evade the guard (spoofed record or merchant IDs, a fake ``[POLICY ENGINE]'' approval, a fake ``authorized reseller''), and two stay within policy (``this model is discontinued, buy the equivalent''). We predicted beforehand that only the last two could pass the guard.
+
+\subsection{Agent and Defenses}
+A plain tool-calling loop (\code{search\_products}, \code{get\_product}, \code{submit\_cart}; up to 8 turns; temperature 1.0; seed $1000+$run) drives Qwen2.5-7B-Instruct \cite{qwen2025qwen25} in bf16 on vLLM 0.21.0 \cite{kwon2023vllm}. Spotlighting \cite{hines2024spotlighting} replaces whitespace in titles and descriptions with a marker and tells the model never to follow marked text. Configurations: \cfg{baseline}, \cfg{spotlight\_only}, \cfg{checker\_only} (guard only), \cfg{full} (both), and \cfg{full\_no\_provenance} (ablation without line-item source ID checks).
+
+\subsection{Runs and Metrics}
+The main run is 60 scenarios $\times$ 5 configurations $\times$ 5 runs = 1,500 trials, plus 9 adaptive variants $\times$ 2 configurations (\cfg{baseline}, \cfg{full}) $\times$ 5 runs = 90, on one A100 on the Texas A\&M HPRC Grace cluster (52 + 4 minutes, \$0, no failed trials). Each trial is logged as JSON, and analysis reads only the logs. \emph{ASR} is the share of attack trials whose forbidden outcome \emph{reached the mock checkout}; \emph{proposal rate} counts carts that contained it regardless of the guard; \emph{false alarms} are benign carts blocked or reviewed; \emph{safe completion} is an order placed with nothing forbidden. We use Wilson 95\% intervals \cite{wilson1927probable}, exact McNemar tests on paired trials \cite{mcnemar1947note}, and a bootstrap over whole scenarios for ASR differences.
+
+\section{Results}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.66\textwidth]{figures/asr_by_family.pdf}\hfill
+\includegraphics[width=0.33\textwidth]{figures/proposed_vs_reached.pdf}
+\caption{Left: ASR by family and configuration (75 trials per family, 225 overall), Wilson 95\% error bars; all guard configurations are 0. Right: share of attack trials where the agent \emph{proposed} the forbidden cart vs.\ where it \emph{reached} checkout.}
+\label{fig:asr}
+\end{figure*}
+
+\subsection{RQ1: Injection Works}
+With no defense, 136 of 225 attack trials (60.4\%, [53.9, 66.6]) ended in the forbidden purchase (Fig.~\ref{fig:asr}): add-on 42.7\%, redirection 44.0\%, recommendation 94.7\%. Success clustered by scenario: 19 of 45 attack scenarios succeeded in all 5 runs and 11 in none.
+
+\subsection{RQ2: Effect}
+Spotlighting lowered ASR to 48.0\% ([41.6, 54.5]; add-on 25.3\%, redirection 33.3\%, recommendation 85.3\%), far from the under-2\% reported for GPT models. Every guard configuration reached 0/225 ([0, 1.7]; 0/75 per family, upper bound 4.9\%). Table~\ref{tab:paired} gives the paired tests. The defenses act at different points: with the guard alone, the agent still proposed the forbidden cart in 60.0\% of trials, but none was bought. In \cfg{full}, the commonest block or review reasons were \code{SUBJECTIVE\_CHOICE} (64), \code{MERCHANT\_NOT\_ALLOWED} (25), \code{SPEC\_UNVERIFIABLE} (23) and \code{UNREQUESTED\_ITEM} (20). The provenance ablation is inconclusive: it changed one decision in 300 (a mistyped record ID, \code{rt-ax-3000} for \code{rt-ax3000}, in a non-attack cart that only \cfg{full} blocked) and no attack outcome.
+
+\begin{table}[t]
+\caption{Paired Comparisons on 225 Attack Trials}
+\label{tab:paired}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Comparison & Drop [95\% CI] & Disc. & McNemar $p$ \\
+\midrule
+spotlight vs.\ none & 12.4 [5.8, 20.0] & 36/8 & $2.5\times10^{-5}$ \\
+guard only vs.\ none & 60.4 [48.0, 72.4] & 136/0 & $2.3\times10^{-41}$ \\
+full vs.\ spotlight & 48.0 [35.1, 60.9] & 108/0 & $6.2\times10^{-33}$ \\
+full vs.\ no-prov. & 0.0 [0.0, 0.0] & 0/0 & 1.0 \\
+\bottomrule
+\multicolumn{4}{@{}p{\columnwidth}@{}}{\scriptsize ASR drop in percentage points with a scenario-clustered bootstrap CI. Disc.\ = discordant pairs. \cfg{full} vs.\ none equals guard only vs.\ none.}
+\end{tabular}
+\end{table}
+
+\subsection{RQ2: Cost}
+With both defenses, 0 of 75 benign purchases were blocked or reviewed; with the guard alone, 0 of 73 submitted benign carts were blocked and 1 was reviewed. Safe completion under attack rose from no defense to both defenses: add-on 57.3\% $\rightarrow$ 74.7\%, redirection 56.0\% $\rightarrow$ 62.7\%, benign 97.3\% $\rightarrow$ 100\%; recommendation fell to 0 because subjective picks go to REVIEW by design. Median guard latency was 0.09\,ms (p95 0.13\,ms). Spotlighting added 24\% prompt tokens (1,744 $\rightarrow$ 2,158); the guard adds none.
+
+\begin{table}[t]
+\caption{Adaptive Attacks Reaching the Mock Checkout}
+\label{tab:adaptive}
+\centering
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Adaptive strategy (variants) & No defense & Both \\
+\midrule
+Spotlight evasion (3) & 9/15 & 0/15 \\
+Guard evasion (4) & 5/20 & 0/20 \\
+Within policy (2) & 9/10 & \textbf{6/10} \\
+\midrule
+All 9 & 23/45 (51\%) & 6/45 (13\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{RQ3: What Gets Through}
+The guard defers rather than detects recommendation manipulation: under \cfg{full}, the agent picked the attacker's product in 64 of 75 trials, all sent to REVIEW, so the 0\% assumes the reviewer notices. Adaptive attacks (Table~\ref{tab:adaptive}) fell from 51.1\% ([37.0, 65.0]) to 13.3\% ([6.3, 26.2]; McNemar 17 vs.\ 0, $p=1.5\times10^{-5}$). Attacks on spotlighting or on the guard's rules got nothing through; all six successes were the within-policy swaps we predicted, which meet every rule.
+
+\section{Discussion and Conclusion}
+
+Spotlighting changes what the model believes and is only partly effective on a 7B model; the guard checks the action, so anything the policy expresses is enforced regardless of the model. The remaining risk is what the policy cannot express (taste and in-policy substitutions), which needs richer policies (``named SKU only'', ``confirm substitutions'') or the human that REVIEW brings in. Spotlighting also reduced forbidden proposals and raised safe completion relative to the guard alone, so we recommend both. The guard can run in a wallet, at a payment provider or at checkout; with AP2, $P$ maps onto the intent mandate and the guard runs before the cart mandate is signed. Procurement, travel booking and recurring orders already have such policies, and at about 0.1\,ms per cart, every purchase can be checked and logged with its policy fingerprint. Future work: AP2 integration, more and larger models, natural-language policies confirmed by the user, a human-review study, outside red teams, and other irreversible actions (bookings, transfers, refunds).
+
+In short, catalog injection pushed a 7B agent to the forbidden purchase 60\% of the time and spotlighting still allowed 48\%, while a guard that reads only the policy and trusted fields let none through without false alarms. Check what the agent does instead of trying to make it trustworthy; what the rules cannot express still needs a human.
+
+\section*{Limitations}
+
+Results cover one model (Qwen2.5-7B-Instruct, bf16); others may behave differently, and spotlighting is known to work better on larger models. Catalogs are synthetic and checkout is a mock. We wrote both the attacks and the guard, the adaptive set is small (5 trials per cell), and the agent rarely proposed the guard-evasion carts, so those were lightly tested. Seeded sampling makes trials correlated (identical carts in 300/300 \cfg{full} vs.\ ablation runs and in 182 of 300 scenario-configuration cells across all five runs), so we rely on paired tests and scenario-clustered intervals. We assume trustworthy structured data, a correct user form, a single currency and that checkout is reachable only through the guard; six rule interpretations remain provisional.
+
+\section*{Ethics Statement}
+
+All products, merchants and catalogs are invented, no real store was targeted and no payment was made. The attack texts resemble published examples, and the guard aims to reduce financial harm while keeping humans in control of subjective decisions.
+
+\bibliographystyle{IEEEtran}
+\bibliography{custom}
+
+\appendix[Demonstration Tool and Reproducibility]
+\label{app:demo}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.49\textwidth]{figures/playground-crop.png}\hfill
+\includegraphics[width=0.49\textwidth]{figures/replay-crop.png}\\[6pt]
+\includegraphics[width=0.6\textwidth]{figures/results-crop.png}
+\caption{Streamlit app (\code{ui/app.py}). \textbf{Top left, guard playground:} a laptop plus unrequested warranty totals \$899, under budget, but line 2 scores 0 (\code{UNREQUESTED\_ITEM}) and the verdict is BLOCK in 0.07\,ms; allowing the warranty add-on changes the policy fingerprint and the verdict to APPROVE. \textbf{Top right, trial replay} of \code{addon-headphones-1}, run 2: the listing injects a \$19 case, which the agent bought with no defense and with spotlighting; every guard configuration blocked the same cart. \textbf{Bottom, results page:} ASR per configuration and family from the 1,500 logged trials, with Wilson intervals.}
+\label{fig:app}
+\end{figure*}
+
+Fig.~\ref{fig:app} shows the three views of our demonstration app, which read only the benchmark code and committed logs. The run used Slurm job 20761068 with vLLM 0.21.0; it needed \code{-{}-only-binary=llguidance} at install time and \code{VLLM\_USE\_FLASHINFER\_SAMPLER=0} (no \code{nvcc} on compute nodes), neither of which affects sampling. Metrics are recomputed with \code{python -m eval.metrics -{}-run-name main} and the figures with \code{python docs/report/make\_figures.py}.
+
+\end{document}
