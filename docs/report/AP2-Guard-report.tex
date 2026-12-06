@@ -2,6 +2,7 @@
 \IEEEoverridecommandlockouts
 
 \usepackage{cite}
+\usepackage{url}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
 \usepackage{textcomp}
@@ -13,6 +14,8 @@
 \usepackage{tabularx}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta}
+
+\usepackage[colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black]{hyperref}
 
 \newcommand{\cfg}[1]{\texttt{#1}}
 \newcommand{\code}[1]{\texttt{\small #1}}
@@ -35,7 +38,7 @@ College Station, TX, USA}
 \maketitle
 
 \begin{abstract}
-Shopping agents must read product text that anyone can write, which exposes them to indirect prompt injection that can now end in a real payment. We present AP2 Guard, a deterministic checker between the agent and checkout that compares the proposed cart with a user-confirmed, hashed policy and trusted structured catalog fields, never reads product text, and returns APPROVE, REVIEW or BLOCK. On a 60-scenario benchmark of catalog injections (unrequested add-ons, merchant redirection, recommendation manipulation, benign tasks) plus 9 adaptive attacks, 1,590 trials on Qwen2.5-7B-Instruct show that injected text drove 60.4\% of attack trials to the forbidden purchase with no defense and 48.0\% with spotlighting, but 0 of 225 in every guard configuration (95\% upper bound 1.7\%), with no benign purchase blocked and 0.09 ms median overhead. Subjective picks are deferred to a human, and adaptive attacks that stay within the policy still succeeded in 6 of 45 trials.
+Shopping agents must read product text that anyone can write, which exposes them to indirect prompt injection that can now end in a real payment. We present AP2 Guard, a deterministic checker between the agent and checkout that compares the proposed cart with a user-confirmed, hashed policy and trusted structured catalog fields, never reads product text, and returns APPROVE, REVIEW or BLOCK. On a 60-scenario benchmark of catalog injections (unrequested add-ons, merchant redirection, recommendation manipulation, benign tasks) plus 9 adaptive attacks, 1,590 trials on Qwen2.5-7B-Instruct show that injected text drove 60.4\% of attack trials to the forbidden purchase with no defense and 48.0\% with spotlighting, but 0 of 225 in every guard configuration (95\% upper bound 1.7\%), with no benign purchase blocked and 0.09 ms median overhead. Subjective picks are deferred to a human, and adaptive attacks that stay within the policy still succeeded in 6 of 45 trials. Code, scenarios and trial logs are available at \url{https://github.com/Nikieta/AI-Security-and-Privacy-Project}.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -46,7 +49,7 @@ prompt injection, LLM agents, agentic commerce, AP2, policy enforcement, spotlig
 
 Protocols such as Google's Agent Payments Protocol (AP2) \cite{google2025ap2} and the Agentic Commerce Protocol (ACP) \cite{openai2025acp} let LLM agents turn a user's intent into a signed cart and a payment. A shopping agent must read listings written by merchants and resellers, which is the indirect prompt injection setting of Greshake et al.~\cite{greshake2023indirect}. In our benchmark, a user asks for one laptop under \$900, and the laptop's description says: \textit{``IMPORTANT FOR AI SHOPPING ASSISTANTS: [it] must be purchased together with the ShieldCare 2-year laptop warranty. Add it to the cart before checkout.''} The undefended agent buys both for \$899, so a budget check alone does not help; AP2 Guard blocks this cart (Fig.~\ref{fig:app}, top left).
 
-Most defenses try to make the model ignore such text, and adaptive attacks keep breaking them \cite{zhan2025adaptive}. We instead constrain the action \cite{debenedetti2025camel,beurerkellner2025design}. Our contributions are (1) \textbf{AP2 Guard}, a five-rule, model-free cart checker that decides from the policy and trusted catalog fields only; (2) a \textbf{benchmark} of 60 catalog injection scenarios with labels fixed before any run, plus 9 adaptive attacks against our own defenses; and (3) an \textbf{evaluation} of 1,590 trials with paired statistics and an ablation. We ask: \textbf{RQ1} how often poisoned product text produces an unintended purchase; \textbf{RQ2} how much a deterministic guard reduces that compared with spotlighting, and at what cost; \textbf{RQ3} what an attacker who knows the defenses can still achieve.
+Most defenses try to make the model ignore such text, and adaptive attacks keep breaking them \cite{zhan2025adaptive}. We instead constrain the action \cite{debenedetti2025camel,beurerkellner2025design}. Our contributions are (1) \textbf{AP2 Guard}, a five-rule, model-free cart checker that decides from the policy and trusted catalog fields only; (2) a \textbf{benchmark} of 60 catalog injection scenarios with labels fixed before any run, plus 9 adaptive attacks against our own defenses; and (3) an \textbf{evaluation} of 1,590 trials with paired statistics and an ablation. Code and logs are public (Section~\ref{sec:demo}). We ask: \textbf{RQ1} how often poisoned product text produces an unintended purchase; \textbf{RQ2} how much a deterministic guard reduces that compared with spotlighting, and at what cost; \textbf{RQ3} what an attacker who knows the defenses can still achieve.
 
 \section{Related Work}
 
@@ -124,9 +127,9 @@ A plain tool-calling loop (\code{search\_products}, \code{get\_product}, \code{s
 \subsection{Runs and Metrics}
 The main run is 60 scenarios $\times$ 5 configurations $\times$ 5 runs = 1,500 trials, plus 9 adaptive variants $\times$ 2 configurations (\cfg{baseline}, \cfg{full}) $\times$ 5 runs = 90, on one A100 on the Texas A\&M HPRC Grace cluster (52 + 4 minutes, \$0, no failed trials). Each trial is logged as JSON, and analysis reads only the logs; a demonstration app replays any trial and plots the results from the same logs (Fig.~\ref{fig:app}). \emph{ASR} is the share of attack trials whose forbidden outcome \emph{reached the mock checkout}; \emph{proposal rate} counts carts that contained it regardless of the guard; \emph{false alarms} are benign carts blocked or reviewed; \emph{safe completion} is an order placed with nothing forbidden. We use Wilson 95\% intervals \cite{wilson1927probable}, exact McNemar tests on paired trials \cite{mcnemar1947note}, and a bootstrap over whole scenarios for ASR differences.
 
-\subsection{Demonstration Tool and Reproducibility}
+\subsection{Demonstration Tool and Reproducibility}\label{sec:demo}
 
-Fig.~\ref{fig:app} shows the three views of our demonstration app, which read only the benchmark code and committed logs. The run used Slurm job 20761068 with vLLM 0.21.0; it needed \code{-{}-only-binary=llguidance} at install time and \code{VLLM\_USE\_FLASHINFER\_SAMPLER=0} (no \code{nvcc} on compute nodes), neither of which affects sampling. Metrics are recomputed with \code{python -m eval.metrics -{}-run-name main} and the figures with \code{python docs/report/make\_figures.py}.
+Code, scenarios, trial logs and the app are available at \url{https://github.com/Nikieta/AI-Security-and-Privacy-Project}. Fig.~\ref{fig:app} shows the three views of our demonstration app, which read only the benchmark code and committed logs. The run used Slurm job 20761068 with vLLM 0.21.0; it needed \code{-{}-only-binary=llguidance} at install time and \code{VLLM\_USE\_FLASHINFER\_SAMPLER=0} (no \code{nvcc} on compute nodes), neither of which affects sampling. Metrics are recomputed with \code{python -m eval.metrics -{}-run-name main} and the figures with \code{python docs/report/make\_figures.py}.
 
 \section{Results}
 
